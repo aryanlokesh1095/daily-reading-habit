@@ -1,0 +1,16 @@
+# Your data and settings: never commit these
+data/
+lucky/data/
+config.toml
+build/
+source_check.csv
+
+# Python
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

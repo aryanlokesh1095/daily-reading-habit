@@ -1,0 +1,112 @@
+# Micky's trusted domains. A link is published only if its FINAL address (after every redirect) is on
+# a domain listed here or on a domain of a source in sources.csv. One registrable domain per line;
+# subdomains are included (nytimes.com covers www.nytimes.com and cooking.nytimes.com).
+# Only you add domains. Micky may PROPOSE additions as a dashboard question, never add them itself.
+
+# Wire services and major US/UK/international news
+# reuters.com is left out on purpose (hard paywall); fetch_items.py also drops it at collection.
+apnews.com
+bloomberg.com
+wsj.com
+ft.com
+economist.com
+nytimes.com
+washingtonpost.com
+latimes.com
+bostonglobe.com
+usatoday.com
+npr.org
+pbs.org
+cnn.com
+cbsnews.com
+nbcnews.com
+abcnews.go.com
+foxnews.com
+politico.com
+politico.eu
+axios.com
+thehill.com
+semafor.com
+theatlantic.com
+newyorker.com
+vox.com
+propublica.org
+rollcall.com
+punchbowl.news
+nationalreview.com
+reason.com
+thedispatch.com
+thebulwark.com
+theguardian.com
+bbc.com
+bbc.co.uk
+aljazeera.com
+dw.com
+france24.com
+cnbc.com
+fortune.com
+forbes.com
+businessinsider.com
+time.com
+newsweek.com
+theverge.com
+wired.com
+arstechnica.com
+techcrunch.com
+technologyreview.com
+venturebeat.com
+theinformation.com
+404media.co
+platformer.news
+# Foreign policy / think tanks
+foreignpolicy.com
+foreignaffairs.com
+warontherocks.com
+thediplomat.com
+cfr.org
+csis.org
+brookings.edu
+atlanticcouncil.org
+rand.org
+carnegieendowment.org
+lawfaremedia.org
+defenseone.com
+defensenews.com
+kyivindependent.com
+scmp.com
+nikkei.com
+asia.nikkei.com
+# Labor / nonprofits / advocacy
+# Tech / AI
+openai.com
+anthropic.com
+deepmind.google
+blog.google
+huggingface.co
+simonwillison.net
+oneusefulthing.org
+substack.com
+hnrss.org
+news.ycombinator.com
+
+# Science / health
+nature.com
+science.org
+newscientist.com
+scientificamerican.com
+quantamagazine.org
+spectrum.ieee.org
+statnews.com
+kffhealthnews.org
+nejm.org
+thelancet.com
+nih.gov
+cdc.gov
+who.int
+# Food
+eater.com
+seriouseats.com
+
+# Video
+youtube.com
+research.google

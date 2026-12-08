@@ -1,0 +1,28 @@
+# Micky's keyword rules: stage 2, no AI. Matching is case-insensitive on title + summary.
+# exclude: drop the item if any pattern matches. include: if set, the item must match at least one.
+# Patterns are regular expressions. The micky-learner may add rules here as it learns (each with a comment saying why).
+
+[global]
+exclude = [
+  "\\bsponsored\\b", "\\bpartner content\\b", "\\bpaid post\\b", "\\bgiveaway\\b", "\\bsweepstakes\\b",
+  "\\bdeals? of the (day|week)\\b", "\\bbest deals\\b", "\\bpromo code\\b", "\\bcoupon\\b",
+  "\\bhoroscope\\b", "\\bquiz\\b", "\\bcrossword\\b", "\\bwordle\\b", "\\bsudoku\\b",
+  "\\bsubscribe to our newsletter\\b", "\\blive updates?\\b", "\\blive blog\\b", "^live:",
+  "\\bphotos?:\\b", "\\bin pictures\\b", "#shorts",
+]
+
+# Per source (use the exact name from sources.csv). Examples for the starter sources:
+[source."Eater"]
+exclude = ["\\bbest (new )?restaurants in\\b", "\\bwhere to eat\\b", "\\bheatmap\\b", "\\bopenings?\\b.*\\b(this|next) week\\b", "\\bclosings?\\b"]
+
+[source."BBC World"]
+exclude = ["\\bfootball\\b", "\\bcricket\\b"]
+
+[source."Ars Technica"]
+exclude = ["\\bdeals?\\b", "\\bgaming\\b", "\\breview:\\b.*\\b(phone|laptop|headphones)\\b"]
+
+[source."The Verge AI"]
+exclude = ["\\bdeal\\b", "\\bsale\\b"]
+
+[source."Hacker News (200+ points)"]
+exclude = ["\\bshow hn\\b.*\\bgame\\b"]

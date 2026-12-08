@@ -1,0 +1,25 @@
+{
+  "_note": "What the board artifact declares (SETUP.md step 5). Everyone who can view may read; only the owner writes. The book_* rules are only needed if you turn on the optional Bookshelf (docs/LUCKY.md); 'assets' is only used by the Bookshelf's 'Add a book I own'.",
+  "capabilities": {
+    "user": {},
+    "assets": {},
+    "db": {
+      "rules": [
+        {"path": "days", "read": "view", "write": "owner"},
+        {"path": "reactions", "read": "view", "write": "owner"},
+        {"path": "reading", "read": "view", "write": "owner"},
+        {"path": "questions", "read": "view", "write": "owner"},
+        {"path": "answers", "read": "view", "write": "owner"},
+        {"path": "meta", "read": "view", "write": "owner"},
+        {"path": "books", "read": "view", "write": "owner"},
+        {"path": "book_progress", "read": "view", "write": "owner"},
+        {"path": "book_questions", "read": "view", "write": "owner"},
+        {"path": "book_answers", "read": "view", "write": "owner"},
+        {"path": "book_suggestions", "read": "view", "write": "owner"},
+        {"path": "book_decisions", "read": "view", "write": "owner"},
+        {"path": "book_requests", "read": "view", "write": "owner"},
+        {"path": "book_uploads", "read": "view", "write": "owner"}
+      ]
+    }
+  }
+}

@@ -1,0 +1,2117 @@
+<title>Micky's Reading Board</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+/* Layout: a daily reading desk. Sticky view switcher over five views:
+   Today (run strip, Micky's questions, picks, then every scored item), Calibrate (quick yes/maybe/no),
+   Reading list (save a link + status tabs), Scorecard, Learning.
+   Optional sixth view: Bookshelf (Lucky), off by default; see MICKY_LUCKY below and docs/LUCKY.md.
+   Style: warm paper + deep emerald, Instrument Sans + JetBrains Mono, lime highlighter at most twice per view. */
+:root {
+  color-scheme: light;
+  --bg: #F6F5F0; --surface: #FDFDFA; --sunken: #EFEEE7;
+  --ink: #18211D; --ink-2: #3A4641; --muted: #56625C; --faint: #6F7A75;
+  --line: #E2E1D8; --line-strong: #8C958F;
+  --accent: #0B6E4F; --accent-hover: #085A40; --accent-soft: #E2EFE8; --on-accent: #FDFDFA;
+  --highlight: #C8EE5A; --on-highlight: #18211D;
+  --success: #1E7A45; --success-soft: #E3F1E8;
+  --warning: #8A5A00; --warning-soft: #F6ECD6;
+  --danger: #B8352B;  --danger-soft: #F7E3E0;
+  --info: #2F5FAE;    --info-soft: #E3EAF6;
+  --chart-1: #12875E; --chart-2: #D49A1E; --chart-3: #3D74C9; --chart-4: #D2643A;
+  --chart-grid: #E2E1D8; --chart-axis: #B9B8AE;
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --radius-sm: 4px; --radius-md: 8px; --radius-lg: 12px; --radius-pill: 999px;
+  --shadow-float: 0 1px 2px rgba(24,33,29,.06), 0 8px 24px rgba(24,33,29,.08);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+  --dur: 150ms; --ease: cubic-bezier(.2,.7,.2,1); --measure: 66ch;
+  /* Emerald sequential ramp for the reading heatmap and "under goal" bars */
+  --heat1: #E2EFE8; --heat2: #A9D5BF; --heat3: #4FA582; --heat4: #0B6E4F; --accent-dim: #A9D5BF;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111714; --surface: #18201C; --sunken: #0C110F;
+    --ink: #E6EBE7; --ink-2: #C3CCC6; --muted: #9AA7A0; --faint: #7E8A84;
+    --line: #2A332E; --line-strong: #66716B;
+    --accent: #5CC79C; --accent-hover: #7AD5AF; --accent-soft: #173328; --on-accent: #0B1A13;
+    --success: #5CC98A; --success-soft: #163223; --warning: #E8B64A; --warning-soft: #33280F;
+    --danger: #F2837A; --danger-soft: #3A1D1A; --info: #86ABEE; --info-soft: #1A2538;
+    --chart-1: #2A9E72; --chart-2: #B98216; --chart-3: #5A86D9; --chart-4: #D96A40;
+    --chart-grid: #2A332E; --chart-axis: #47524C;
+    --shadow-float: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+    --heat1: #173328; --heat2: #1F5A43; --heat3: #2A9E72; --heat4: #5CC79C; --accent-dim: #1F5A43;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111714; --surface: #18201C; --sunken: #0C110F;
+  --ink: #E6EBE7; --ink-2: #C3CCC6; --muted: #9AA7A0; --faint: #7E8A84;
+  --line: #2A332E; --line-strong: #66716B;
+  --accent: #5CC79C; --accent-hover: #7AD5AF; --accent-soft: #173328; --on-accent: #0B1A13;
+  --success: #5CC98A; --success-soft: #163223; --warning: #E8B64A; --warning-soft: #33280F;
+  --danger: #F2837A; --danger-soft: #3A1D1A; --info: #86ABEE; --info-soft: #1A2538;
+  --chart-1: #2A9E72; --chart-2: #B98216; --chart-3: #5A86D9; --chart-4: #D96A40;
+  --chart-grid: #2A332E; --chart-axis: #47524C;
+  --shadow-float: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  --heat1: #173328; --heat2: #1F5A43; --heat3: #2A9E72; --heat4: #5CC79C; --accent-dim: #1F5A43;
+}
+/* The board's older names, mapped onto the brand tokens so every component follows them */
+:root {
+  --sunk: var(--sunken); --chip: var(--sunken); --accent-ink: var(--on-accent);
+  --must: var(--success); --worth: var(--info); --skim: var(--warning); --skip: var(--muted); --bad: var(--danger);
+  --font-display: var(--font-sans); --font-body: var(--font-sans); --font-data: var(--font-mono);
+}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-sans);font-size:16px;line-height:1.625;margin:0;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:980px;margin:0 auto;padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:24px}
+@media (min-width: 900px){ .wrap{padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px))} }
+h1,h2,h3{font-family:var(--font-sans);font-weight:600;margin:0;text-wrap:balance;color:var(--ink)}
+h1{font-size:2.25rem;line-height:1.17;letter-spacing:-.015em} h2{font-size:1.375rem;line-height:1.27;letter-spacing:-.01em} h3{font-size:1.125rem;line-height:1.4}
+p{margin:0} a{color:inherit;text-underline-offset:3px}
+mark,.hl{background:var(--highlight);color:var(--on-highlight);padding:0 .2em;border-radius:var(--radius-sm)}
+.eyebrow{font:500 .75rem/1.33 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+button,a,input,select,textarea{transition:background-color var(--dur) var(--ease),border-color var(--dur) var(--ease),color var(--dur) var(--ease)}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
+.mast{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.sub,.small,.meta{color:var(--muted)} .sub{font-size:.92rem} .small{font-size:.85rem} .meta{font-size:.82rem}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:8px;border-bottom:1px solid var(--line);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.nav a{text-decoration:none;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:var(--radius-pill);padding:6px 14px;font:500 .875rem var(--font-sans);display:inline-flex;gap:6px;align-items:center}
+.nav a:hover{border-color:var(--line-strong);color:var(--ink)}
+.nav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.nav .count{font:500 .75rem var(--font-mono);font-variant-numeric:tabular-nums;opacity:.8}
+.nav select{margin-left:auto}
+.strip{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:.88rem}
+.strip b{color:var(--ink);font:500 .875rem var(--font-mono);font-variant-numeric:tabular-nums}
+.note{background:var(--accent-soft);color:var(--ink);border-radius:var(--radius-md);padding:12px 16px;font-size:.9375rem;max-width:var(--measure)}
+/* Save a link */
+.savebox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px}
+.saverow{display:flex;gap:8px;flex-wrap:wrap}
+.saverow input{flex:1 1 220px;min-width:0;font:inherit;min-height:40px;box-sizing:border-box;padding:8px 12px;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink)}
+.saverow select{flex:0 1 auto}
+.saverow button.primary{font:500 .9375rem var(--font-sans);border-radius:var(--radius-md);min-height:40px;padding:8px 20px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer}
+.saverow button.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.submitted{font:500 .78rem var(--font-data);color:var(--muted);overflow-wrap:anywhere}
+.pill.vwait{background:var(--warning-soft);color:var(--warning);font-family:var(--font-sans);font-weight:500} .pill.vwait,.pill.vno{white-space:normal}
+/* Away timer: slides up when you come back from an article opened with Read now. */
+.away{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);box-shadow:var(--shadow-float);
+  padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.away[hidden]{display:none}
+.away .in{max-width:640px;margin:0 auto;display:grid;gap:10px}
+.away .aq{font-weight:600} .away .aq b{font-family:var(--font-data);font-variant-numeric:tabular-nums}
+.away .at{color:var(--muted);font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.away .btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.away button{font:500 .875rem var(--font-sans);border-radius:var(--radius-md);padding:8px 14px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);cursor:pointer}
+.away button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.away input{width:5.5em;font:500 .95rem var(--font-mono);padding:7px 8px;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink)}
+.section{display:grid;gap:12px;min-width:0}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.empty{color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius-lg);padding:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:20px 24px;display:grid;gap:8px;grid-template-columns:auto minmax(0,1fr);column-gap:14px;min-width:0}
+.card.pick{border-color:var(--accent)}
+.card > .body{display:grid;gap:7px;min-width:0}
+.score{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:500 1.125rem var(--font-mono);border:2px solid currentColor;font-variant-numeric:tabular-nums}
+.v-must{color:var(--must)} .v-worth{color:var(--worth)} .v-skim{color:var(--skim)} .v-skip{color:var(--skip)}
+.title a{text-decoration:none;border-bottom:1px solid var(--line)} .title a:hover,.title a:focus-visible{border-color:var(--accent);color:var(--accent)}
+.pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill{font:500 .75rem var(--font-mono);padding:2px 7px;border-radius:var(--radius-sm);background:var(--sunken);color:var(--ink-2);white-space:nowrap}
+.pill.verdict{font-family:var(--font-sans);font-weight:500}
+.pill.pay{color:var(--danger);background:var(--danger-soft)}
+.pill.vok{color:var(--success);background:var(--success-soft);font-family:var(--font-sans);font-weight:500}
+.pill.vno{color:var(--danger);background:var(--danger-soft);font-family:var(--font-sans);font-weight:500} .pill.wild{background:var(--accent-soft);color:var(--accent)}
+.why{font-weight:500;max-width:var(--measure)} .interesting{font-size:.9375rem;color:var(--ink-2);max-width:var(--measure)}
+.interesting b{color:var(--ink);font-weight:600}
+.parts{display:flex;gap:10px;flex-wrap:wrap;font:500 .72rem var(--font-data);color:var(--muted)}
+.also{font-size:.8rem;color:var(--muted)} .also a{color:var(--muted)}
+.actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button{font-family:var(--font-body)}
+button.act{border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:var(--radius-md);padding:5px 11px;font-weight:500;font-size:.8125rem;cursor:pointer}
+button.act:hover{border-color:var(--accent)}
+button.act[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+button.act.neg[aria-pressed="true"]{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
+button.save{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:6px 14px;font-weight:500;font-size:.875rem;cursor:pointer}
+button.save:hover{border-color:var(--accent);color:var(--accent)}
+button.big{font-size:.95rem;padding:9px 18px}
+button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible,.nav a:focus-visible,a:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.reasons{display:flex;gap:6px;flex-wrap:wrap}
+.reason{border:1px dashed var(--line-strong);background:transparent;color:var(--ink-2);border-radius:var(--radius-pill);padding:3px 10px;font:500 .8rem var(--font-body);cursor:pointer}
+.reason[aria-pressed="true"]{border-style:solid;border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.fb{display:grid;gap:8px;border-top:1px dashed var(--line);padding-top:8px}
+textarea,input[type=search],input[type=text]{width:100%;box-sizing:border-box;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);font:400 .9rem var(--font-body);padding:7px 10px}
+textarea{min-height:46px;resize:vertical}
+select{border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);font:500 .84rem var(--font-body);padding:5px 8px;max-width:100%}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filters input{max-width:240px}
+.tab{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:var(--radius-pill);padding:4px 11px;font:500 .83rem var(--font-body);cursor:pointer}
+.tab[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.rows{display:grid;gap:6px}
+.row{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);min-width:0}
+.finished{margin-top:12px;display:grid;gap:8px} .finished>summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 0;min-height:32px}
+.finished .row{opacity:.85}
+.row:hover{border-color:var(--line-strong)}
+.row summary{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;padding:9px 12px;cursor:pointer;list-style:none;align-items:start}
+.row summary::-webkit-details-marker{display:none}
+.row .n{font:500 .95rem var(--font-mono);font-variant-numeric:tabular-nums}
+.row .t{font-weight:600;font-size:.92rem;line-height:1.3;overflow-wrap:anywhere}
+.row .w{font-size:.84rem;color:var(--muted)}
+.row .more{padding:0 12px 12px 62px;display:grid;gap:8px}
+@media (max-width:560px){ .row .more{padding-left:12px} .card{grid-template-columns:1fr} .score{width:46px;height:46px;font-size:1rem} }
+.q{background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius-lg);padding:16px 20px;display:grid;gap:10px}
+.q .ctx{font-size:.85rem;color:var(--muted)}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+.topicgrid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;font-size:.9rem}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--radius-md);overflow:hidden}
+.seg button{border:0;background:var(--surface);color:var(--ink);padding:4px 9px;font:500 .78rem var(--font-body);cursor:pointer;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.calib{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:24px;display:grid;gap:12px}
+.progress{height:6px;background:var(--sunk);border-radius:3px;overflow:hidden} .progress i{display:block;height:100%;background:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:16px 18px;display:grid;gap:4px}
+.stat .n{font:500 1.75rem/1.15 var(--font-mono);letter-spacing:-.02em;font-variant-numeric:tabular-nums;justify-self:start} .stat .s{font-size:.8125rem;color:var(--muted)}
+.list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.list li{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:10px 12px;font-size:.88rem;overflow-wrap:anywhere}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:.85rem}
+.bar .track{height:8px;background:var(--sunk);border-radius:4px;position:relative;overflow:hidden}
+.bar .track i{position:absolute;top:0;bottom:0;border-radius:4px}
+.bar .v{font:500 .78rem var(--font-data);text-align:right}
+.status{font-size:.8rem;color:var(--muted)}
+.status-sel{font-size:.8rem;padding:4px 6px}
+input.mins{width:68px;box-sizing:border-box;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);font:500 .85rem var(--font-data);padding:4px 6px}
+.stat .progress{margin-top:6px}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:10px;overflow-x:auto}
+.chart svg{display:block;width:100%;min-width:420px;height:auto}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:520px}
+.cal .dow{font-size:.72rem;color:var(--muted);text-align:center}
+.cal .day{aspect-ratio:1;border-radius:var(--radius-sm);display:flex;flex-direction:column;justify-content:space-between;padding:4px;font-size:.7rem;border:1px solid transparent}
+.cal .day .dv{font:500 .75rem var(--font-mono);font-variant-numeric:tabular-nums;align-self:flex-end}
+.cal .today{border-color:var(--ink)}
+.b0{background:var(--sunk)} .b1{background:var(--heat1)} .b2{background:var(--heat2)} .b3{background:var(--heat3)} .b4{background:var(--heat4);color:var(--accent-ink)} .bf{background:transparent;border:1px dashed var(--line)!important;color:var(--muted)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.78rem;color:var(--muted)} .legend span{display:inline-flex;gap:5px;align-items:center}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+a.open{display:inline-flex;align-items:center;gap:4px;text-decoration:none;border:1px solid var(--accent);color:var(--accent);background:var(--surface);border-radius:var(--radius-md);padding:5px 12px;font-weight:500;font-size:.875rem}
+a.open:hover{background:var(--accent-soft)}
+
+/* iPhone / small screens: one column, thumb-sized targets, no zoom-on-focus, nav scrolls sideways */
+@media (max-width: 640px){
+  body{font-size:16px;-webkit-text-size-adjust:100%}
+  .wrap{gap:18px;padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}
+  h1{font-size:1.75rem}
+  .nav{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}
+  .nav::-webkit-scrollbar{display:none}
+  .nav a{flex:0 0 auto;padding:8px 14px}
+  .nav select{margin-left:0;flex:0 0 auto}
+  .card{padding:16px;grid-template-columns:1fr;row-gap:8px}
+  .card .score{width:42px;height:42px;font-size:.95rem;border-width:2px}
+  .title{font-size:1.08rem;line-height:1.35}
+  .why{font-size:1rem}
+  button.act,a.open,.reason,.tab,.seg button{min-height:40px;padding-inline:12px}
+  .away button{min-height:44px} .away input{font-size:16px}
+  .saverow input,.saverow select{font-size:16px;min-height:44px} .saverow button.primary{min-height:44px}
+  .actions{gap:8px}
+  input,select,textarea,input.mins{font-size:16px!important}
+  .filters input{max-width:none;flex:1 1 100%}
+  .row summary{grid-template-columns:34px minmax(0,1fr);padding:12px}
+  .topicgrid{grid-template-columns:1fr;gap:4px}
+  .topicgrid .seg{margin-bottom:8px}
+  .seg{width:100%} .seg button{flex:1}
+  .bar{grid-template-columns:minmax(0,110px) minmax(0,1fr) 64px}
+  .chart svg{min-width:0}
+  .cal{max-width:none}
+  .strip{gap:4px 12px;font-size:.84rem}
+}
+.pill.st{font-family:var(--font-sans);font-weight:500}
+.st-selected{color:var(--accent)} .st-not_started{color:var(--skim)} .st-reading{color:var(--worth)} .st-completed{color:var(--must)} .st-archived{color:var(--skip)}
+
+/* ---------- Lucky's Bookshelf tab (merged 6 Dec 2026): everything scoped to .lucky with bk- names ---------- */
+.lucky{--chart-5:#0B93AB;--chart-6:#D94848;--chart-7:#6650C8;--chart-8:#C04A86;--cover-ink:#FDFDFA;--font-book:"Literata",Georgia,"Times New Roman",serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .lucky{--chart-5:#16798C;--chart-6:#B94545;--chart-7:#5E4FB8;--chart-8:#A9497C;--cover-ink:#F3F5F1}}
+:root[data-theme="dark"] .lucky{--chart-5:#16798C;--chart-6:#B94545;--chart-7:#5E4FB8;--chart-8:#A9497C;--cover-ink:#F3F5F1}
+.lucky a{color:var(--accent)}
+.lucky .bk-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 24px;flex-wrap:wrap}
+.lucky .bk-stats{display:flex;gap:20px;flex-wrap:wrap}
+.lucky .bk-subnav{display:flex;gap:6px;flex-wrap:wrap}
+.lucky .bk-subnav a{text-decoration:none;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:var(--radius-pill);min-height:40px;padding:6px 16px;font:500 .9375rem var(--font-sans);display:inline-flex;gap:8px;align-items:center}
+.lucky .bk-subnav a:hover{border-color:var(--line-strong);color:var(--ink)}
+.lucky .bk-subnav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.lucky .bk-count{font:500 .75rem var(--font-mono);font-variant-numeric:tabular-nums}
+.lucky .bk-notice{background:var(--warning-soft);color:var(--warning);border-radius:var(--radius-md);padding:10px 14px;font-size:.9375rem}
+.lucky .bk-ownpanel{background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius-lg);padding:20px 24px;display:grid;gap:12px;scroll-margin-top:72px}
+.lucky .bk-ownpanel .bk-ownform{margin-top:0}
+.addbook{font:500 .9375rem var(--font-sans);border-radius:var(--radius-md);min-height:44px;padding:8px 18px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer;display:none;align-items:center;gap:6px;box-shadow:var(--shadow-float)}
+.addbook:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.addbook:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+body[data-view="books"] .addbook{display:inline-flex}
+body[data-view="books"] .quicksave{display:none}
+.feed{display:grid;gap:10px}
+.feed .ftopics{display:flex;gap:6px;flex-wrap:wrap}
+.lucky .bk-stat{display:grid;gap:2px}
+.lucky .bk-stat b{font:500 1.5rem/1.1 var(--font-mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.lucky .bk-section{display:grid;gap:14px;min-width:0}
+.lucky .bk-section-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.lucky .bk-empty{color:var(--muted);background:var(--surface);border:1px dashed var(--line-strong);border-radius:var(--radius-lg);padding:20px;display:grid;gap:6px}
+.lucky .bk-empty b{color:var(--ink);font-weight:600}
+.lucky .bk-btn{font:500 .9375rem var(--font-sans);border-radius:var(--radius-md);min-height:40px;padding:8px 16px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.lucky .bk-btn:hover{border-color:var(--ink-2)}
+.lucky .bk-btn.bk-primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.lucky .bk-btn.bk-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.lucky .bk-btn.bk-accent{border-color:var(--accent);color:var(--accent)}
+.lucky .bk-btn.bk-accent:hover{background:var(--accent-soft)}
+.lucky .bk-btn.bk-ghost{border-color:transparent;background:transparent;color:var(--ink-2)}
+.lucky .bk-btn.bk-ghost:hover{color:var(--ink);background:var(--sunken)}
+.lucky .bk-btn[disabled]{opacity:.55;cursor:default}
+.lucky .bk-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lucky .bk-pill{font:500 .75rem var(--font-mono);padding:2px 8px;border-radius:var(--radius-sm);background:var(--sunken);color:var(--ink-2);white-space:nowrap;display:inline-flex;gap:4px;align-items:center}
+.lucky .bk-pill.bk-ok{background:var(--success-soft);color:var(--success)}
+.lucky .bk-pill.bk-wait{background:var(--warning-soft);color:var(--warning)}
+.lucky .bk-pill.bk-info{background:var(--info-soft);color:var(--info)}
+.lucky .bk-pills{display:flex;gap:6px;flex-wrap:wrap}
+.lucky .bk-cover{box-sizing:border-box;container-type:inline-size;aspect-ratio:2/3;width:100%;max-width:100%;border-radius:6px 10px 10px 6px;background:var(--c,var(--chart-1));color:var(--cover-ink);padding:12% 10%;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.lucky .bk-cover::before{content:"";position:absolute;inset:0 auto 0 0;width:7%;background:rgba(0,0,0,.14)}
+.lucky .bk-cover .bk-ct{font:600 clamp(.5rem,13cqi,1.25rem)/1.15 var(--font-sans);letter-spacing:-.01em;text-wrap:balance;overflow-wrap:break-word;hyphens:auto;position:relative}
+.lucky .bk-cover .bk-ca{font:500 clamp(.45rem,7.5cqi,.6875rem)/1.3 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;opacity:.9;position:relative}
+.lucky .bk-cont{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:24px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:24px;align-items:start}
+.lucky .bk-cont .bk-body{display:grid;gap:10px;min-width:0}
+.lucky .bk-bar{height:6px;border-radius:3px;background:var(--sunken);overflow:hidden}
+.lucky .bk-bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+@media (max-width:560px){.lucky .bk-cont{grid-template-columns:88px minmax(0,1fr);gap:16px;padding:16px}}
+.lucky .bk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px}
+.lucky .bk-tile{display:grid;gap:8px;min-width:0;align-content:start}
+.lucky .bk-tile .bk-cover{cursor:pointer;border:0}
+.lucky .bk-tile .bk-t{font-weight:600;line-height:1.3}
+.lucky .bk-tile .bk-a{font-size:.875rem;color:var(--muted)}
+@media (max-width:420px){.lucky .bk-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
+.lucky .bk-qcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:20px 24px;display:grid;gap:18px}
+.lucky .bk-q{display:grid;gap:8px}
+.lucky .bk-q .bk-ql{font-weight:600}
+.lucky .bk-q .bk-qh{font-size:.8125rem;color:var(--muted)}
+.lucky .bk-chips{display:flex;gap:8px;flex-wrap:wrap}
+.lucky .bk-chip{font:500 .875rem var(--font-sans);min-height:40px;padding:6px 14px;border-radius:var(--radius-pill);border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);cursor:pointer}
+.lucky .bk-chip:hover{color:var(--ink);border-color:var(--ink-2)}
+.lucky .bk-chip[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.lucky textarea,.lucky input[type=text]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink)}
+.lucky textarea{min-height:72px;resize:vertical}
+.lucky .bk-sugg{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:20px;display:grid;grid-template-columns:96px minmax(0,1fr);gap:20px}
+.lucky .bk-sugg .bk-body{display:grid;gap:8px;min-width:0;align-content:start}
+.lucky .bk-sugg .bk-why{color:var(--ink-2);max-width:var(--measure)}
+.lucky .bk-sugg.bk-done{opacity:.75}
+.lucky .bk-match{margin:0;padding-left:18px;display:grid;gap:2px;color:var(--ink-2);font-size:.875rem;max-width:var(--measure)}
+.lucky .bk-buy{display:flex;gap:8px;flex-wrap:wrap}
+.lucky .bk-buy a{font-size:.875rem}
+.lucky .bk-own summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
+.lucky .bk-ownform{display:grid;gap:10px;max-width:32rem;margin-top:8px}
+.lucky .bk-ownform input[type=file]{font:inherit;font-size:16px;min-height:44px}
+.lucky .bk-check{display:flex;gap:10px;align-items:flex-start;font-size:.9375rem}
+.lucky .bk-check input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--accent)}
+.lucky .bk-ownitem{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;font-size:.9375rem}
+.lucky .bk-ownitem>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+@media (max-width:520px){.lucky .bk-sugg{grid-template-columns:72px minmax(0,1fr);gap:14px;padding:16px}}
+.lucky .bk-agent{display:flex;gap:10px 20px;flex-wrap:wrap;color:var(--muted);font-size:.875rem}
+.lucky .bk-agent b{color:var(--ink);font-weight:500}
+.lucky .bk-note{background:var(--accent-soft);border-radius:var(--radius-md);padding:12px 16px;max-width:var(--measure);font-size:.9375rem}
+.lucky details.bk-passed summary{cursor:pointer;color:var(--muted);font-size:.9375rem}
+.lucky .bk-arow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.lucky .bk-arow:last-child{border-bottom:0}
+.lucky .bk-arow .bk-cover{padding:10% 8%}
+.lucky .bk-arow .bk-cover .bk-ct{font-size:.55rem}
+.lucky .bk-arow .bk-cover .bk-ca{display:none}
+.lucky .bk-alist{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:4px 20px}
+@media (max-width:520px){.lucky .bk-arow{grid-template-columns:44px minmax(0,1fr);}.lucky .bk-arow .bk-btns{grid-column:2}}
+.lucky .bk-reader{position:fixed;inset:0;z-index:30;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+.lucky .bk-reader > *{min-width:0}
+.lucky .bk-reader[hidden]{display:none}
+.lucky .bk-rtop,.lucky .bk-rbot{background:var(--bg);border-color:var(--line);border-style:solid;border-width:0;display:flex;align-items:center;gap:8px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+.lucky .bk-rtop{border-bottom-width:1px;padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:8px}
+.lucky .bk-rbot{border-top-width:1px;padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+.lucky .bk-rtop .bk-rt{flex:1;min-width:0;display:grid}
+.lucky .bk-rtop .bk-rt b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lucky .bk-rtop .bk-rt span{font:500 .75rem var(--font-mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lucky .bk-ib{min-width:40px;min-height:40px;border-radius:var(--radius-md);border:1px solid transparent;background:transparent;color:var(--ink-2);cursor:pointer;font:500 .9375rem var(--font-sans);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px}
+.lucky .bk-ib:hover{background:var(--sunken);color:var(--ink)}
+.lucky .bk-ib[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.lucky .bk-ib svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lucky .bk-rscroll{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.lucky .bk-page{max-width:38rem;margin:0 auto;padding:28px max(20px,env(safe-area-inset-left,0px)) 56px max(20px,env(safe-area-inset-right,0px));font-family:var(--rfont,var(--font-sans));font-size:var(--rsize,19px);line-height:var(--rlh,1.7);color:var(--ink)}
+.lucky .bk-page .bk-pno{font:500 .75rem var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:20px;display:block}
+.lucky .bk-page p,.lucky .bk-page .bk-q,.lucky .bk-page .bk-li{margin:0 0 .9em;white-space:pre-line;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
+.lucky .bk-page .bk-q{padding-left:1.2em;color:var(--ink-2)}
+.lucky .bk-page .bk-li{padding-left:1.2em;text-indent:-.8em}
+.lucky .bk-page .bk-li::before{content:"•  "}
+.lucky .bk-page .bk-h{font-family:var(--font-sans);font-weight:600;font-size:1.35em;line-height:1.25;margin:.6em 0 1em;text-wrap:balance;letter-spacing:-.01em}
+.lucky .bk-page .bk-h2{font-family:var(--font-sans);font-weight:600;font-size:1.05em;margin:1.2em 0 .7em}
+.lucky .bk-page hr{border:0;text-align:center;margin:1.4em 0}
+.lucky .bk-page hr::after{content:"⁂";color:var(--muted)}
+.lucky .bk-page .bk-end{margin-top:40px;padding:20px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface);font-family:var(--font-sans);font-size:1rem;display:grid;gap:12px}
+.lucky .bk-pdfwrap{display:grid;place-items:start center;padding:16px max(8px,env(safe-area-inset-left,0px)) 40px}
+.lucky .bk-pdfwrap canvas{max-width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:4px}
+.lucky .bk-rbot .bk-pg{flex:1;display:flex;align-items:center;gap:10px;min-width:0}
+.lucky .bk-rbot input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.lucky .bk-rbot .bk-pgn{font:500 .8125rem var(--font-mono);font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap}
+.lucky .bk-rbot .bk-save{font:500 .6875rem var(--font-mono);color:var(--muted);white-space:nowrap}
+.lucky .bk-pop{position:fixed;z-index:40;right:max(12px,env(safe-area-inset-right,0px));top:calc(60px + env(safe-area-inset-top,0px));width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow-float);padding:16px;display:grid;gap:14px}
+.lucky .bk-pop[hidden]{display:none}
+.lucky .bk-pop .bk-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lucky .bk-seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--radius-md);overflow:hidden}
+.lucky .bk-seg button{border:0;background:var(--surface);color:var(--ink-2);min-height:36px;padding:0 12px;font:500 .875rem var(--font-sans);cursor:pointer}
+.lucky .bk-seg button+button{border-left:1px solid var(--line-strong)}
+.lucky .bk-seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.lucky .bk-toc{display:grid;gap:2px}
+.lucky .bk-toc button{text-align:left;border:0;background:transparent;color:var(--ink);padding:8px 10px;border-radius:var(--radius-md);cursor:pointer;font:400 .9375rem var(--font-sans);display:flex;justify-content:space-between;gap:12px}
+.lucky .bk-toc button:hover{background:var(--sunken)}
+.lucky .bk-toc button span{font:500 .75rem var(--font-mono);color:var(--muted)}
+.lucky .bk-toc button[aria-current="true"]{background:var(--accent-soft);color:var(--accent)}
+.lucky select{font:inherit;font-size:16px;min-height:40px;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);padding:0 8px;max-width:100%}
+.lucky .bk-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:var(--radius-md);font-size:.9375rem;max-width:calc(100vw - 32px)}
+.lucky .bk-toast[hidden]{display:none}
+/* ---------- Bookshelf tab, redesigned 6 Dec 2026 on the board's own components ---------- */
+button.act.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)} button.act.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover);color:var(--on-accent)}
+.btn-primary{font:500 .9375rem var(--font-sans);border-radius:var(--radius-md);min-height:40px;padding:8px 18px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn-primary[disabled],button.act[disabled]{opacity:.55;cursor:default}
+a.tab{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+a.tab[aria-current="page"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.tab .count{font:500 .75rem var(--font-mono);font-variant-numeric:tabular-nums}
+.card.bookcard{grid-template-columns:96px minmax(0,1fr);column-gap:22px;align-items:start}
+.lucky .card.bookcard .bk-cover{width:96px}
+.card.bookcard .body{gap:8px}
+.card.bookcard.dim{opacity:.72}
+.card.bookcard h3{font-size:1.25rem;line-height:1.3}
+.goalline{font-size:.9375rem;color:var(--ink-2)}
+.shelflist{display:grid;gap:8px}
+.shelfrow{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:10px 14px;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;align-items:center;min-width:0}
+.lucky .shelfrow .bk-cover{width:40px;padding:10% 8%;border-radius:3px 5px 5px 3px}
+.lucky .shelfrow .bk-cover .bk-ct{font-size:.42rem}
+.shelfrow .body{display:grid;gap:2px;min-width:0}
+.shelfrow .t{font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.shelfrow .actions{justify-content:flex-end}
+.matchlist{margin:0;padding-left:18px;display:grid;gap:2px;font-size:.875rem;color:var(--ink-2);max-width:var(--measure)}
+.card.qform{grid-template-columns:minmax(0,1fr);gap:18px}
+.qitem{display:grid;gap:8px} .qitem .qlabel{font-weight:600}
+.buy{display:flex;gap:6px;flex-wrap:wrap}
+.ownform{display:grid;gap:10px;max-width:32rem}
+.ownform input[type=file]{font:inherit;font-size:.9rem}
+.ownform .check{display:flex;gap:10px;align-items:flex-start;font-size:.9rem}
+.ownform .check input{width:18px;height:18px;margin-top:3px;flex:none;accent-color:var(--accent)}
+.note.warn{background:var(--warning-soft);color:var(--warning)}
+.sc-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)} .sc-legend span{display:inline-flex;gap:6px;align-items:center}
+@media (max-width:560px){
+  .card.bookcard{grid-template-columns:64px minmax(0,1fr);column-gap:14px}
+  .lucky .card.bookcard .bk-cover{width:64px}
+  .card.bookcard h3{font-size:1.08rem}
+  .shelfrow{grid-template-columns:36px minmax(0,1fr)}
+  .lucky .shelfrow .bk-cover{width:36px}
+  .shelfrow > :nth-child(3){grid-column:2;justify-self:start}
+  .btn-primary{min-height:44px}
+}
+
+[hidden]{display:none!important}
+</style>
+
+<div class="wrap">
+  <header class="mast">
+    <div><h1>Micky's Reading Board</h1><p class="sub" id="subline">Your daily reading, scored and picked.</p></div>
+    <a class="open quicksave" href="#saved" id="quicksave">＋ Save a link</a>
+    <button class="addbook" type="button" id="bk-addbook" hidden>＋ Add a book I own</button>
+  </header>
+  <nav class="nav" aria-label="Views">
+    <a href="#today" data-view="today">Today <span class="count" id="c-today"></span></a>
+    <a href="#calibrate" data-view="calibrate">Calibrate <span class="count" id="c-cal"></span></a>
+    <a href="#saved" data-view="saved">Reading list <span class="count" id="c-saved"></span></a>
+    <a href="#scorecard" data-view="scorecard">Scorecard <span class="count" id="c-score"></span></a>
+    <a href="#books" data-view="books">Bookshelf <span class="count" id="c-books"></span></a>
+    <a href="#learning" data-view="learning">Learning</a>
+    <select id="daypick" aria-label="Day"></select>
+  </nav>
+  <div class="note" id="notice" hidden></div>
+  <div class="away" id="away" role="dialog" aria-live="polite" aria-label="Log your reading time" hidden></div>
+
+  <main id="v-today" class="section" hidden>
+    <div class="note" id="oldday" role="status" hidden></div>
+    <div class="strip" id="runstrip"></div>
+    <div class="note" id="daynote" hidden></div>
+    <section class="section" id="qsec" hidden>
+      <div class="section-head"><h2>Micky wants to know</h2><span class="small">Your answers shape the scores.</span></div>
+      <div id="questions" class="section"></div>
+    </section>
+    <section class="section">
+      <div class="section-head"><h2>Today's picks</h2><span class="small" id="pickmeta"></span></div>
+      <div id="picks" class="section"></div>
+      <div id="bonus" class="section"></div>
+    </section>
+    <section class="section" id="xsec" hidden>
+      <div class="section-head"><h2>New topics to try</h2><span class="small" id="xmeta">Outside your 30 minutes. Your feedback decides what stays.</span></div>
+      <div id="explore" class="section"></div>
+    </section>
+    <section class="section">
+      <div class="section-head"><h2>Everything Micky scored</h2><span class="small" id="allmeta"></span></div>
+      <div class="filters">
+        <div class="filters" role="group" aria-label="Verdict" id="vtabs"></div>
+        <select id="topicf" aria-label="Topic"><option value="">All topics</option></select>
+        <input type="search" id="q" placeholder="Search titles" aria-label="Search titles">
+      </div>
+      <div id="rows" class="rows"></div>
+    </section>
+  </main>
+
+  <main id="v-calibrate" class="section" hidden>
+    <div class="section-head"><h2>Calibrate Micky</h2><span class="small">A quick yes, maybe or no on a varied sample, including low scorers, teaches Micky fastest.</span></div>
+    <div id="calib"></div>
+  </main>
+
+  <main id="v-saved" class="section" hidden>
+    <section class="savebox" aria-labelledby="save-h">
+      <h2 id="save-h">Save a link for later</h2>
+      <p class="small">Paste a link from X, LinkedIn, Reddit, YouTube, a newsletter or anywhere else. It goes straight into your list, locked until Micky's next morning run checks it's genuine. Then it opens like any other pick.</p>
+      <div class="saverow">
+        <input id="save-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a link…" aria-label="Link to save">
+        <button id="save-go" class="primary" type="button">Save</button>
+      </div>
+      <div class="saverow">
+        <input id="save-note" type="text" maxlength="200" placeholder="Why you saved it (optional)" aria-label="Why you saved it">
+        <select id="save-topic" aria-label="Topic (optional)"></select>
+      </div>
+      <p class="small" id="save-msg" role="status"></p>
+    </section>
+    <div class="section-head"><h2>Your reading list</h2><span class="small">Selected → Not yet started → Currently reading → Completed → Archived</span></div>
+    <div id="saved" class="section"></div>
+  </main>
+
+  <main id="v-scorecard" class="section" hidden>
+    <div class="section-head"><div class="filters" role="group" aria-label="Which goal" id="sc-mode"></div><span class="small" id="sc-goals">Goals: 30 min of news and 10 book pages a day</span></div>
+    <div class="stats" id="sc-tiles"></div>
+    <section class="section">
+      <div class="section-head"><h2 id="sc-weektitle">This week</h2>
+        <div class="actions"><button class="act" type="button" id="wk-prev" aria-label="Previous week">←</button><button class="act" type="button" id="wk-next" aria-label="Next week">→</button></div></div>
+      <div class="chart" id="sc-week"></div>
+      <div class="sc-legend" id="sc-wlegend" hidden></div>
+      <p id="sc-weeksum"></p>
+      <div class="note" id="sc-review" hidden></div>
+    </section>
+    <section class="section">
+      <div class="section-head"><h2 id="sc-monthtitle">This month</h2>
+        <div class="actions"><button class="act" type="button" id="mo-prev" aria-label="Previous month">←</button><button class="act" type="button" id="mo-next" aria-label="Next month">→</button></div></div>
+      <div class="cal" id="sc-month"></div>
+      <div class="legend" id="sc-legend"></div>
+      <p id="sc-monthsum"></p>
+      <div class="note" id="sc-mreview" hidden></div>
+    </section>
+    <section class="section">
+      <div class="section-head"><h2>News time by topic</h2>
+        <div class="filters" role="group" aria-label="Range" id="sc-range"></div></div>
+      <div class="bars" id="sc-topics"></div>
+      <p class="small" id="sc-topicnote"></p>
+    </section>
+    <section class="section">
+      <div class="section-head"><h2>Picked vs finished, last 7 days</h2><span class="small">Shows which topics Micky picks that you don't get to.</span></div>
+      <div class="bars" id="sc-fit"></div>
+    </section>
+    <section class="section">
+      <h2>Log other reading</h2>
+      <p class="small">Read something Micky didn't find? Log it so your minutes and topics stay complete.</p>
+      <div class="filters" id="sc-log"></div>
+    </section>
+  </main>
+
+  <main id="v-learning" class="section" hidden>
+    <div class="stats" id="lstats"></div>
+    <section class="section"><h2>What Micky has learned</h2><ul class="list" id="learned"></ul></section>
+    <section class="section"><h2>Taste signals</h2><p class="small">From your reactions. Right = you lean in, left = you skip. Needs at least two reactions per signal.</p><div class="bars" id="tastebars"></div></section>
+    <section class="section"><h2>Why you skip or like things</h2><div class="pills" id="reasonpills"></div></section>
+    <section class="section"><h2>Your answers</h2><ul class="list" id="answered"></ul></section>
+    <section class="section"><h2>Recent changes Micky made</h2><ul class="list" id="changes"></ul></section>
+    <section class="section"><div class="section-head"><h2>What Micky passes to Lucky</h2><span class="small">Your last two weeks of feedback shape Lucky's next book picks.</span></div><div class="feed" id="lfeed"></div></section>
+  </main>
+
+  <main id="v-books" class="section lucky" hidden>
+    <div class="stats" id="bk-stats"></div>
+    <div class="filters" role="group" aria-label="Bookshelf views" id="bk-tabs">
+      <a class="tab" href="#books/reading" data-view="reading">Reading <span class="count" id="bk-c-reading"></span></a>
+      <a class="tab" href="#books/suggestions" data-view="suggestions">Suggestions <span class="count" id="bk-c-suggestions"></span></a>
+      <a class="tab" href="#books/archive" data-view="archive">Archive <span class="count" id="bk-c-archive"></span></a>
+    </div>
+    <div class="note warn" id="bk-notice" hidden></div>
+    <section class="savebox" id="bk-ownpanel" hidden aria-labelledby="bk-own-h">
+      <div class="section-head"><h2 id="bk-own-h">Add a book I own</h2><button class="save" type="button" id="bk-own-cancel">Close</button></div>
+      <form class="ownform" id="bk-ownform">
+        <p class="small">A PDF or EPUB you bought without DRM (copy protection), up to 20 MB. PDFs go into Up next straight away; Lucky prepares EPUBs on its next run. Kindle and Google Play books have DRM, so they can't be added.</p>
+        <input type="file" id="bk-own-file" accept=".pdf,.epub,application/pdf,application/epub+zip" aria-label="Book file">
+        <input type="text" id="bk-own-title" placeholder="Title" aria-label="Title">
+        <input type="text" id="bk-own-author" placeholder="Author" aria-label="Author">
+        <label class="check"><input type="checkbox" id="bk-own-mine"> This is my own copy, bought or given to me, without DRM.</label>
+        <div class="actions"><button class="btn-primary" type="submit" id="bk-own-add">Add to my shelf</button><span class="small" id="bk-own-status" role="status"></span></div>
+      </form>
+    </section>
+
+    <div id="bk-v-reading" class="section" style="gap:24px">
+      <div id="bk-now"></div>
+      <section class="section" id="bk-nextwrap" hidden>
+        <div class="section-head"><h2>Up next</h2><span class="small" id="bk-nextcap"></span></div>
+        <div class="shelflist" id="bk-next"></div>
+      </section>
+      <section class="section" id="bk-ownwrap"><div class="shelflist" id="bk-ownlist"></div></section>
+      <section class="section" id="bk-tobuywrap" hidden>
+        <div class="section-head"><h2>To buy</h2><span class="small">Paid picks you want to read</span></div>
+        <div class="shelflist" id="bk-tobuy"></div>
+      </section>
+    </div>
+
+    <div id="bk-v-suggestions" class="section" style="gap:24px" hidden>
+      <div class="section" id="bk-agent"></div>
+      <section class="section">
+        <div class="section-head"><h2>What do you feel like reading?</h2><span class="small">Answers save as you tap</span></div>
+        <div class="card qform" id="bk-questions"></div>
+      </section>
+      <section class="section">
+        <div class="section-head"><h2>Picked for you</h2><span class="small" id="bk-suggcap"></span></div>
+        <div class="section" id="bk-suggs"></div>
+        <details class="finished" id="bk-passedwrap" hidden><summary id="bk-passedsum"></summary><div class="section" id="bk-passed"></div></details>
+      </section>
+    </div>
+
+    <div id="bk-v-archive" class="section" hidden>
+      <div class="section-head"><h2>Books you've read</h2><span class="small" id="bk-archcap"></span></div>
+      <div class="shelflist" id="bk-archive"></div>
+    </div>
+  </main>
+</div>
+
+<div class="lucky" id="lucky-layer">
+<div class="bk-reader" id="bk-reader" hidden role="dialog" aria-modal="true" aria-label="Reader">
+  <div class="bk-rtop">
+    <button class="bk-ib" id="bk-r-close" aria-label="Back to shelf"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="bk-rt"><b id="bk-r-title"></b><span id="bk-r-chap"></span></div>
+    <button class="bk-ib" id="bk-r-listen" aria-pressed="false" aria-label="Listen"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg></button>
+    <button class="bk-ib" id="bk-r-toc" aria-label="Contents"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+    <button class="bk-ib" id="bk-r-aa" aria-label="Text settings">Aa</button>
+  </div>
+  <div class="bk-rscroll" id="bk-r-scroll"><div id="bk-r-page"></div></div>
+  <div class="bk-rbot">
+    <button class="bk-ib" id="bk-r-prev" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="bk-pg"><input type="range" id="bk-r-range" min="1" max="1" value="1" aria-label="Go to page"><span class="bk-pgn" id="bk-r-pgn"></span></div>
+    <span class="bk-save" id="bk-r-goal"></span><span class="bk-save" id="bk-r-save"></span>
+    <button class="bk-ib" id="bk-r-next" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+  </div>
+</div>
+<div class="bk-pop" id="bk-pop-aa" hidden>
+  <div class="bk-row"><span class="bk-eyebrow">Text size</span><div class="bk-seg"><button id="bk-aa-minus" aria-label="Smaller">A−</button><button id="bk-aa-plus" aria-label="Larger">A+</button></div><span class="bk-num bk-small" id="bk-aa-size"></span></div>
+  <div class="bk-row"><span class="bk-eyebrow">Font</span><div class="bk-seg" id="bk-aa-font"><button data-v="sans">Sans</button><button data-v="book">Book</button></div></div>
+  <div class="bk-row"><span class="bk-eyebrow">Spacing</span><div class="bk-seg" id="bk-aa-lh"><button data-v="1.55">Tight</button><button data-v="1.7">Normal</button><button data-v="1.95">Airy</button></div></div>
+  <div class="bk-row"><span class="bk-eyebrow">Voice</span><select id="bk-aa-voice" aria-label="Voice for listening"></select></div>
+  <div class="bk-row"><span class="bk-eyebrow">Speed</span><div class="bk-seg" id="bk-aa-rate"><button data-v="0.9">0.9×</button><button data-v="1">1×</button><button data-v="1.15">1.15×</button><button data-v="1.3">1.3×</button></div></div>
+</div>
+<div class="bk-pop" id="bk-pop-toc" hidden><span class="bk-eyebrow">Contents</span><div class="bk-toc" id="bk-toc"></div></div>
+<div class="bk-toast" id="bk-toast" hidden></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) n.append(k instanceof Node ? k : String(k));
+  return n;
+}
+const safeUrl = u => (typeof u === "string" && u.startsWith("https://")) ? u : null;
+/* ===== SETUP: your topics. setup.py fills this from topics.toml when it writes build/micky-board.html. ===== */
+const TOPICS = {"world":"World news","politics":"Politics","ai":"AI & LLMs","tech":"Technology","science":"Science","health":"Health","culture":"Culture & food"};
+/* ===== SETUP: the optional Bookshelf tab (Lucky, a separate book agent; not part of this repo's daily run).
+   false = the tab is hidden, the Scorecard tracks news minutes only, and the Lucky code below does nothing.
+   true  = shows the Bookshelf and the book-pages goal. setup.py sets this from lucky in config.toml; see docs/LUCKY.md. ===== */
+window.MICKY_LUCKY = false;
+// Topics Micky is trying out with you (6 Dec 2026): keys start with "x-"; labels come with each day's digest.
+const XTOPICS = {};
+const tl = k => TOPICS[k] || XTOPICS[k] || (String(k || "").startsWith("x-") ? String(k).slice(2).replace(/-/g, " ") : k);
+const VERDICT = {must:"Must read", worth:"Worth reading", skim:"Skim", skip:"Skip"};
+const HOOK = {scoop:"New facts", argument:"Sharp argument", useful:"Useful at work", explainer:"Explainer", none:""};
+const POS_REASONS = ["Great topic","Learned something new","Useful at work","Strong argument","Great source","More like this"];
+const NEG_REASONS = ["Not my topic","Too shallow","Already knew this","Paywalled","Too long","Too partisan","Bad source","Clickbait"];
+/* Feedback (the user's design, 6 Dec 2026): before reading, a card offers only "Not for me" next to Read now, and
+   nothing is pre-selected. After reading, Micky asks first how it was (three choices, none pre-selected), then
+   asks to log the time. Finishing a piece no longer says anything about whether you liked it. */
+const FEEDBACK = [["interested","👍 Interested"],["less","👌 Fine, but less"],["skip","👎 Not for me"]];
+const LESS_REASONS = ["Once is enough","Too niche","Too long","Already knew this","Not my topic"];
+const ACTION_LABEL = { interested:"👍 Interested", less:"👌 Fine, but less", skip:"👎 Not for me",
+  loved:"👍 Interested (old button)", read:"✓ Read it (old button)", later:"🔖 Later (old button)" };
+const started = id => ["reading","completed","archived"].includes(state.reading[id]?.status);
+const STATUS = [["selected","Selected"],["not_started","Not yet started"],["reading","Currently reading"],["completed","Completed"],["archived","Archived"]];
+const STATUS_LABEL = Object.fromEntries(STATUS);
+
+const state = { db:null, canWrite:false, days:{}, dayIds:[], day:null, reactions:{}, reading:{}, savedChecks:{}, questions:[], answers:{}, learning:null, meta:null, listTab:"active",
+  vfilter:"all", topic:"", search:"", open:{}, calIdx:0 };
+
+function notice(t){ const n=$("#notice"); n.textContent=t; n.hidden=!t; }
+function route(){
+  let v = (location.hash || "#today").slice(1).split("/")[0];
+  if (v === "books" && !window.MICKY_LUCKY) v = "today";
+  for (const id of ["today","calibrate","saved","scorecard","books","learning"]) $("#v-"+id).hidden = id !== v;
+  document.body.dataset.view = v;
+  document.querySelectorAll(".nav a").forEach(a => { if (a.dataset.view === v) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+}
+window.addEventListener("hashchange", route);
+
+function curDay(){ return state.days[state.day] || null; }
+function fmtDate(d){ try { return new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"}); } catch { return d; } }
+
+/* ---------- reactions ---------- */
+async function react(it, action, extra = {}) {
+  if (!state.db || !state.canWrite) { notice("Only the board's owner can react."); return false; }
+  const prev = state.reactions[it.id] || {};
+  // Not for me from Today: the card stays put with its why-box until you save it or skip the why (8 Dec 2026).
+  if (action === "skip" && prev.action !== "skip" && !extra.calibration && extra.reasons === undefined) state.keep.add(it.id);
+  const doc = { action, reasons: extra.reasons ?? (prev.action === action ? prev.reasons || [] : []), note: extra.note ?? (prev.action === action ? prev.note || "" : ""),
+    at: new Date().toISOString(), date: state.day, title: it.title, url: it.url, source: it.source, topic: it.topic, score: it.score, verdict: it.verdict, hook: it.hook, format: it.format,
+    calibration: extra.calibration ?? prev.calibration ?? false,
+    // "before" = judged from the card (why / what's interesting), "after" = judged after reading it.
+    stage: extra.stage ?? (prev.action === action ? prev.stage : null) ?? (started(it.id) ? "after" : "before"),
+    explore: (it.topic || "").startsWith("x-") || undefined };
+  if (doc.explore === undefined) delete doc.explore;
+  state.reactions[it.id] = doc; renderAll();
+  try { await state.db.collection("reactions").doc(it.id).set(doc); return true; }
+  catch (e) { notice("That reaction didn't save. Try again in a moment."); return false; }
+}
+async function clearReaction(it) {
+  if (!state.db || !state.canWrite) return;
+  delete state.reactions[it.id]; state.keep.delete(it.id); delete state.fbDraft[it.id]; renderAll();
+  try { await state.db.collection("reactions").doc(it.id).delete(); } catch { notice("Couldn't clear that reaction."); }
+}
+
+/* ---------- reading status ---------- */
+async function setStatus(it, status) {
+  if (!state.db || !state.canWrite) { notice("Only the board's owner can change reading status."); return; }
+  const ref = state.db.collection("reading").doc(it.id);
+  if (!status) { delete state.reading[it.id]; renderAll(); try { await ref.delete(); } catch { notice("Couldn't remove that from your reading list."); } return; }
+  const prev = state.reading[it.id];
+  const now = new Date().toISOString();
+  const sessions = [...(prev?.sessions || [])];
+  if (status === "completed" && prev?.status !== "completed") {
+    // Finishing credits the rest of the estimated time to today (edit it on the card if it took longer or shorter).
+    const rem = Math.max(0, (it.minutes || prev?.minutes || 5) - logged(prev));
+    sessions.push({ day: localDay(), minutes: rem, at: now });
+  }
+  const doc = { status, updated: now, title: it.title, url: it.url, verified: it.verified === true || prev?.verified === true, host: it.host || prev?.host || "", verify_level: it.verify_level || prev?.verify_level || "", cert_issuer: it.cert_issuer || prev?.cert_issuer || "", source: it.source, topic: it.topic, score: it.score ?? null, verdict: it.verdict || "",
+    minutes: it.minutes ?? prev?.minutes ?? null, hook: it.hook || "", format: it.format || "", date: prev?.date || it.date || state.day,
+    sessions, completed_at: status === "completed" ? (prev?.completed_at || now) : (prev?.completed_at || null),
+    history: [...(prev?.history || []), { status, at: now }].slice(-20) };
+  if (prev?.origin === "user") Object.assign(doc, { origin: "user", submitted_url: prev.submitted_url, note: prev.note || "", saved_at: prev.saved_at, topic: prev.topic || "", source: "Saved by you", verified: false, url: "" });
+  await saveReading(it.id, doc);
+}
+
+/* ---------- links you save ----------
+   Saved links live in `reading` (origin "user", status Selected) with the address you pasted in submitted_url.
+   STRICT LINK RULE: they stay locked until Micky's morning run verifies them and writes the result to
+   meta/saved_checks. Only that verified address is ever clickable; the pasted text never is. */
+const TRACK_PARAM = /^(utm_|fbclid|gclid|igshid|igsh|mc_|ref_src|ref_url|si$|trk|trackingid|rcm|lipi|share_id|utm)/i;
+function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } }
+function cleanPasted(text) {
+  const t = String(text || "").trim();
+  let raw = (t.match(/https?:\/\/[^\s<>"'`]+/i) || [])[0];
+  if (!raw && /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(t)) raw = "https://" + t;   // "x.com/..." with no https://
+  if (!raw) return { error: "That doesn't look like a web link. Copy the post's link (Share → Copy link) and paste it here." };
+  let u; try { u = new URL(raw.replace(/[).,;!?]+$/, "")); } catch { return { error: "That link is broken or incomplete." }; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return { error: "Only web links (https) can be saved." };
+  if (u.username || u.password) return { error: "That link hides a user@ part, a common phishing trick. Not saved." };
+  u.hash = "";
+  for (const k of [...u.searchParams.keys()]) if (TRACK_PARAM.test(k) || ((u.hostname.endsWith("x.com") || u.hostname.endsWith("twitter.com")) && (k === "s" || k === "t"))) u.searchParams.delete(k);
+  u.hostname = u.hostname.toLowerCase();
+  return { url: u.toString() };
+}
+function idFor(url) {
+  let a = 0x811c9dc5, b = 0x01000193 ^ 0x9e3779b9;
+  for (let i = 0; i < url.length; i++) { const c = url.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193) >>> 0; b = Math.imul(b ^ c, 0x5bd1e995) >>> 0; }
+  return "saved-" + a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+}
+function readingItem(id, r) {
+  if (r?.origin !== "user") return { id, ...r };
+  const c = state.savedChecks[id];
+  const ok = c?.ok === true && c.submitted === r.submitted_url && safeUrl(c.url);
+  const host = (ok && c.host) || hostOf(r.submitted_url);
+  return { ...r, id, url: ok ? c.url : "", verified: !!ok, host, verify_level: ok ? c.level : "", cert_issuer: ok ? (c.cert_issuer || "") : "",
+    title: r.title || (ok && c.title) || (c?.title || "") || host, source: "Saved · " + host, topic: r.topic || c?.topic || "",
+    minutes: r.minutes ?? c?.minutes ?? null, format: r.format || c?.format || "", about: c?.about || "", check: c && c.submitted === r.submitted_url ? c : null };
+}
+async function saveLink() {
+  const msg = $("#save-msg"), inp = $("#save-url");
+  if (!state.db || !state.canWrite) { msg.textContent = "Only the board's owner can save links."; return; }
+  const { url, error } = cleanPasted(inp.value);
+  if (error) { msg.textContent = error; inp.focus(); return; }
+  const id = idFor(url);
+  if (state.reading[id]) { msg.textContent = "That link is already in your reading list."; return; }
+  const now = new Date().toISOString();
+  const doc = { origin: "user", submitted_url: url, note: $("#save-note").value.trim().slice(0, 200), topic: $("#save-topic").value || "",
+    title: "", source: "Saved by you", status: "selected", saved_at: now, updated: now, date: localDay(), url: "", verified: false,
+    minutes: null, format: "", sessions: [], history: [{ status: "selected", at: now }] };
+  inp.value = ""; $("#save-note").value = ""; $("#save-topic").value = "";
+  state.listTab = "active";
+  await saveReading(id, doc);
+  msg.textContent = `Saved (${hostOf(url)}). Micky checks it on its next morning run, then it opens from your list.`;
+}
+function setupSaveForm() {
+  $("#save-topic").replaceChildren(el("option", { value: "" }, "Topic (optional)"), Object.entries(TOPICS).map(([k, l]) => el("option", { value: k }, l)));
+  $("#save-go").addEventListener("click", saveLink);
+  $("#save-url").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveLink(); } });
+  $("#quicksave").addEventListener("click", () => setTimeout(() => $("#save-url").focus(), 50));
+}
+const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const logged = r => (r?.sessions || []).reduce((a, s) => a + (Number(s.minutes) || 0), 0);
+async function saveReading(id, doc) {
+  if (!state.db || !state.canWrite) { notice("Only the board's owner can change this."); return; }
+  state.reading[id] = doc; renderAll();
+  try { await state.db.collection("reading").doc(id).set(doc); } catch { notice("That didn't save. Try again in a moment."); }
+}
+async function logTime(it, mins) {
+  const prev = state.reading[it.id] || {};
+  const now = new Date().toISOString();
+  const doc = { ...prev, title: it.title, url: it.url, source: it.source, topic: it.topic, minutes: prev.minutes ?? it.minutes ?? null,
+    status: prev.status && prev.status !== "selected" && prev.status !== "not_started" ? prev.status : "reading", updated: now,
+    sessions: [...(prev.sessions || []), { day: localDay(), minutes: mins, at: now }],
+    history: prev.status === "reading" ? (prev.history || []) : [...(prev.history || []), { status: "reading", at: now }].slice(-20) };
+  await saveReading(it.id, doc);
+}
+async function setTotal(it, total) {
+  const prev = state.reading[it.id]; if (!prev) return;
+  const sessions = [...(prev.sessions || [])];
+  const delta = total - logged(prev);
+  if (!delta) return;
+  if (sessions.length) { const last = { ...sessions[sessions.length - 1] }; last.minutes = Math.max(0, (Number(last.minutes) || 0) + delta); sessions[sessions.length - 1] = last; }
+  else sessions.push({ day: localDay(), minutes: Math.max(0, total), at: new Date().toISOString() });
+  await saveReading(it.id, { ...prev, sessions, updated: new Date().toISOString() });
+}
+function timeControl(it) {
+  const r = state.reading[it.id];
+  if (!r || !["reading", "completed", "archived"].includes(r.status)) return null;
+  const num = el("input", { type: "number", min: "0", max: "600", step: "1", class: "mins", "aria-label": "Minutes" });
+  if (r.status === "reading") {
+    num.value = "";
+    num.placeholder = "min";
+    const m = () => { const v = Math.round(Number(num.value)); if (!(v > 0)) { num.focus(); return 0; } return Math.min(v, 600); };
+    return el("div", { class: "actions small" }, `Logged ${logged(r)} min so far · add`, num, "min",
+      el("button", { class: "act primary", type: "button", onclick: () => { const v = m(); if (v) finishWith(it, v); } }, "Log · finished it"),
+      el("button", { class: "act", type: "button", onclick: () => { const v = m(); if (v) logTime(it, v); } }, "Log · still reading"),
+      logged(r) ? el("button", { class: "act", type: "button", onclick: () => finishWith(it, 0) }, "Mark finished") : null);
+  }
+  num.value = String(logged(r));
+  return el("div", { class: "actions small" }, "Time spent", num, "min",
+    el("button", { class: "act", type: "button", onclick: () => { const m = Math.round(Number(num.value)); if (m >= 0) setTotal(it, m); } }, "Update"));
+}
+function statusControl(it) {
+  const cur = state.reading[it.id]?.status || "";
+  const sel = el("select", { "aria-label": "Reading status", class: "status-sel", onchange: e => setStatus(it, e.target.value) },
+    el("option", { value: "", selected: !cur }, cur ? "Remove from reading list" : "＋ Reading list…"),
+    STATUS.map(([k, l]) => el("option", { value: k, selected: cur === k }, l)));
+  return sel;
+}
+function statusPill(id) {
+  const s = state.reading[id]?.status;
+  return s ? el("span", { class: "pill st st-" + s }, STATUS_LABEL[s]) : null;
+}
+
+/* Why-box. Fixed 8 Dec 2026: what you tick or type is kept in state.fbDraft, so a redraw (any database update
+   redraws the board) no longer wipes it before you press Save; Save says "Saved ✓" (or why it failed). */
+state.fbDraft = state.fbDraft || {};
+state.keep = state.keep || new Set();      // pieces you just passed on: they stay in Today until you save the why-box
+state.fbSaved = state.fbSaved || {};       // id -> time of the last successful save, for the "Saved ✓" line
+function feedback(it) {
+  const r = state.reactions[it.id];
+  if (!r || !["interested","less","skip","loved","read"].includes(r.action)) return null;
+  const list = r.action === "skip" ? NEG_REASONS : r.action === "less" ? LESS_REASONS : POS_REASONS;
+  const d = state.fbDraft[it.id] && state.fbDraft[it.id].action === r.action ? state.fbDraft[it.id]
+    : (state.fbDraft[it.id] = { action: r.action, reasons: [...(r.reasons || [])], note: r.note || "" });
+  const picked = new Set(d.reasons);
+  const ta = el("textarea", { "aria-label": "Note for Micky", placeholder: r.action === "skip" ? "Optional: what would have made this worth it?" : "Optional: what did you like?",
+    oninput: e => { d.note = e.target.value; st.textContent = ""; } });
+  ta.value = d.note;
+  const saved = state.fbSaved[it.id];
+  const st = el("span", { class: "status", role: "status" }, saved && Date.now() - saved < 8000 ? "Saved ✓" : "");
+  const save = async e => {
+    const b = e.currentTarget; b.disabled = true; st.textContent = "Saving…";
+    const ok = await react(it, r.action, { reasons: [...picked], note: ta.value.trim() });
+    if (ok) {
+      delete state.fbDraft[it.id]; state.fbSaved[it.id] = Date.now();
+      st.textContent = "Saved ✓";
+      // A passed-on piece leaves Today's picks once its why is saved (it waits in "Done today").
+      if (state.keep.delete(it.id)) setTimeout(renderAll, 900);
+    } else { st.textContent = "Didn't save. Check your connection and try again."; b.disabled = false; }
+  };
+  return el("div", { class: "fb" },
+    el("div", { class: "small" }, r.action === "skip" ? "Why not? (optional, helps Micky learn)" : r.action === "less" ? "Why less? (optional)" : "What worked? (optional, helps Micky learn)"),
+    el("div", { class: "reasons" }, list.map(x => el("button", { class: "reason", type: "button", "aria-pressed": String(picked.has(x)),
+      onclick: e => { picked.has(x) ? picked.delete(x) : picked.add(x); d.reasons = [...picked]; st.textContent = ""; e.currentTarget.setAttribute("aria-pressed", String(picked.has(x))); } }, x))),
+    ta,
+    el("div", { class: "actions" }, el("button", { class: "save", type: "button", onclick: save }, "Save"),
+      state.keep.has(it.id) ? el("button", { class: "act", type: "button", onclick: () => { state.keep.delete(it.id); renderAll(); } }, "Skip the why") : null, st));
+}
+
+function actionBar(it, inList = false) {
+  const r = state.reactions[it.id];
+  const btn = ([a, label]) => el("button", { class: "act" + (a === "skip" ? " neg" : ""), type: "button", "aria-pressed": String(r?.action === a),
+    onclick: () => r?.action === a ? clearReaction(it) : react(it, a) }, label);
+  // Not read yet: one choice only. Started or finished: "How was it?" with all three, none pre-selected.
+  const kids = started(it.id)
+    ? [el("span", { class: "small" }, r && FEEDBACK.some(f => f[0] === r.action) ? "You said:" : "How was it?"), FEEDBACK.map(btn)]
+    : [btn(FEEDBACK[2])];
+  if (r && !FEEDBACK.some(f => f[0] === r.action)) kids.push(el("span", { class: "small" }, "You: " + (ACTION_LABEL[r.action] || r.action)));
+  return el("div", { class: "actions" }, kids, inList ? statusControl(it) : null);
+}
+
+/* ---------- item views ---------- */
+function pills(it, isPick) {
+  const p = [el("span", { class: "pill verdict v-" + it.verdict }, VERDICT[it.verdict] || it.verdict),
+    el("span", { class: "pill" }, tl(it.topic)), el("span", { class: "pill" }, it.source),
+    el("span", { class: "pill" }, (it.format === "video" ? "▶ " : "") + (it.minutes || "?") + " min")];
+  if (HOOK[it.hook]) p.push(el("span", { class: "pill" }, HOOK[it.hook]));
+  if (it.lean) p.push(el("span", { class: "pill" }, it.lean));
+  if (it.paywall && it.paywall !== "no") p.push(el("span", { class: "pill pay" }, it.paywall === "yes" ? "Paywall" : it.paywall === "metered" ? "Metered" : "Partly paywalled"));
+  if (isPick && curDay()?.wildcards?.includes(it.id)) p.push(el("span", { class: "pill wild" }, "Wildcard"));
+  if (String(it.topic || "").startsWith("x-")) p.push(el("span", { class: "pill wild" }, "🧭 Trying a new topic"));
+  const sp = statusPill(it.id); if (sp) p.unshift(sp);
+  p.push(verifiedPill(it));
+  return el("div", { class: "pills" }, p);
+}
+// STRICT LINK RULE: a link is clickable only if Micky verified it (it.verified === true) and it is https.
+const verifiedUrl = it => (it && it.verified === true) ? safeUrl(it.url) : null;
+function verifiedPill(it) {
+  if (it.origin === "user" && it.verified !== true) {
+    const c = it.check;
+    if (!c) return el("span", { class: "pill vwait", title: "Saved links stay locked until Micky's morning run checks they're genuine" }, "⏳ Micky checks this on its next run");
+    if ((c.tries || 0) < 3) return el("span", { class: "pill vwait", title: c.reason || "" }, `⏳ Not verified yet · retrying on the next run (${c.reason || "check failed"})`);
+    return el("span", { class: "pill vno", title: c.reason || "" }, `⚠ Micky couldn't verify this link: ${c.reason || "check failed"}`);
+  }
+  if (it.verified !== true) return el("span", { class: "pill vno", title: "Micky could not verify this link, so it isn't clickable" }, "⚠ Link not verified");
+  if (it.verify_level === "post")
+    return el("span", { class: "pill vok", title: `Genuine post: the address is safe, ${it.host} has a valid security certificate, ${it.host}'s own public embed service confirmed the post exists, and it isn't on any phishing list.` }, "✓ Verified post · " + (it.host || ""));
+  return it.verify_level === "site"
+    ? el("span", { class: "pill vok", title: `Genuine site: ${it.host} is trusted, has a valid security certificate${it.cert_issuer ? " (" + it.cert_issuer + ")" : ""}, every redirect stayed on trusted sites, and it isn't on any phishing list. The site blocks automated reading, so Micky checked the site, not the page text.` }, "✓ Verified site · " + (it.host || ""))
+    : el("span", { class: "pill vok", title: `Genuine article: Micky opened this link and confirmed it loads the real article on ${it.host}, a trusted site, and it isn't on any phishing list.` }, "✓ Verified article · " + (it.host || ""));
+}
+function titleLink(it, tag = "h3") {
+  const u = verifiedUrl(it);
+  return el(tag, { class: "title" }, u ? el("a", { href: u, target: "_blank", rel: "noopener", onclick: () => startReading(it) }, it.title) : it.title);
+}
+
+/* ---------- away timer ----------
+   Opening an article notes the time. When you come back to the board, it asks whether to log the time
+   you were away. Over an hour away, it asks how much of that was reading so other time doesn't count. */
+const AWAY_KEY = "micky-away";
+const AWAY_MIN = 1, AWAY_LONG = 60, AWAY_MAX = 600, AWAY_EXPIRE_H = 24;
+let away = null;
+function awaySave(v) { away = v; try { v ? localStorage.setItem(AWAY_KEY, JSON.stringify(v)) : localStorage.removeItem(AWAY_KEY); } catch {} }
+function awayLoad() { if (away) return away; try { away = JSON.parse(localStorage.getItem(AWAY_KEY) || "null"); } catch { away = null; } return away; }
+function startReading(it) {
+  if (!state.canWrite) return;
+  const s = state.reading[it.id]?.status;
+  if (!s || s === "selected" || s === "not_started") setStatus(it, "reading");
+  // Only the fields logTime needs, so the prompt still works if iOS reloads the board while you read.
+  const keep = ["id","title","url","source","topic","minutes","verified","host","verify_level","cert_issuer","score","verdict","hook","format"];
+  awaySave({ it: Object.fromEntries(keep.map(k => [k, it[k]])), at: Date.now(), date: state.day });
+  hideAway();
+}
+function hideAway() { const b = $("#away"); b.hidden = true; b.replaceChildren(); }
+function fmtAway(m) { return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; }
+async function finishWith(it, mins) {
+  // Log the real time and mark Completed, without also crediting the estimate on top.
+  if (mins > 0) await logTime(it, mins);
+  const prev = state.reading[it.id] || {};
+  const now = new Date().toISOString();
+  await saveReading(it.id, { ...prev, status: "completed", updated: now, completed_at: prev.completed_at || now,
+    history: [...(prev.history || []), { status: "completed", at: now }].slice(-20) });
+}
+function checkAway() {
+  if (document.visibilityState !== "visible" || !state.db || !state.canWrite) return;
+  const a = awayLoad(); if (!a?.it?.id) return;
+  const mins = Math.round((Date.now() - a.at) / 60000);
+  if (mins > AWAY_EXPIRE_H * 60) { awaySave(null); return; }   // stale: opened yesterday and never came back
+  if (mins < AWAY_MIN) return;                                 // just a peek; keep timing
+  showAway(a.it, mins);
+}
+function showAway(it, mins) {
+  const box = $("#away");
+  if (!box.hidden && box.dataset.id === it.id && (box.dataset.step === "fb" || box.dataset.mins === String(mins))) return;
+  // Step 1: how was it? Asked first, every time, with nothing pre-selected (unless you already said, after reading).
+  const r = state.reactions[it.id];
+  const answered = r && r.stage === "after" && FEEDBACK.some(f => f[0] === r.action);
+  if (!answered) {
+    box.dataset.id = it.id; box.dataset.step = "fb"; delete box.dataset.mins;
+    box.replaceChildren(el("div", { class: "in" },
+      el("div", { class: "aq" }, "Back from your read. How was it?"),
+      el("div", { class: "btns" }, FEEDBACK.map(([a, label]) => el("button", { type: "button", onclick: async () => {
+        await react(it, a, { stage: "after" });
+        box.dataset.step = "time";
+        const a2 = awayLoad();
+        showAway(it, a2?.it?.id === it.id ? Math.max(1, Math.round((Date.now() - a2.at) / 60000)) : mins);
+      } }, label))),
+      el("div", { class: "btns" }, el("button", { type: "button", onclick: () => { awaySave(null); hideAway(); } }, "I didn't read it")),
+      el("div", { class: "at" }, it.title)));
+    box.hidden = false;
+    return;
+  }
+  // Step 2: log the time and, if you finished, mark it Completed.
+  box.dataset.id = it.id; box.dataset.step = "time"; box.dataset.mins = String(mins);
+  const long = mins > AWAY_LONG;
+  const guess = Math.min(it.minutes || 15, AWAY_MAX);
+  const num = el("input", { type: "number", min: "1", max: String(AWAY_MAX), step: "1", inputmode: "numeric", "aria-label": "Minutes spent reading" });
+  num.value = String(long ? guess : mins);
+  const val = () => { const m = Math.round(Number(num.value)); return m > 0 ? Math.min(m, AWAY_MAX) : 0; };
+  const done = () => { awaySave(null); hideAway(); };
+  const log = async fin => { const m = val(); if (!m) { num.focus(); return; } done(); await (fin ? finishWith(it, m) : logTime(it, m)); };
+  const editRow = el("div", { class: "btns" }, num, "min",
+    el("button", { class: "primary", type: "button", onclick: () => log(true) }, "Log · finished it"),
+    el("button", { type: "button", onclick: () => log(false) }, "Log · still reading"));
+  let body;
+  if (long) {
+    body = [el("div", { class: "aq" }, "Thanks. You were away ", el("b", {}, fmtAway(mins)), ". How many minutes were reading?"), editRow,
+      el("div", { class: "btns" }, el("button", { type: "button", onclick: done }, "None, don't log"))];
+  } else {
+    editRow.hidden = true;
+    body = [el("div", { class: "aq" }, "Thanks. You were away ", el("b", {}, fmtAway(mins)), " — log it?"),
+      el("div", { class: "btns" },
+        el("button", { class: "primary", type: "button", onclick: async () => { done(); await finishWith(it, mins); } }, `Log ${mins} · finished it`),
+        el("button", { type: "button", onclick: async () => { done(); await logTime(it, mins); } }, `Log ${mins} · still reading`),
+        el("button", { type: "button", onclick: e => { editRow.hidden = false; e.currentTarget.parentNode.hidden = true; num.focus(); } }, "Edit"),
+        el("button", { type: "button", onclick: done }, "Don't log")),
+      editRow];
+  }
+  box.replaceChildren(el("div", { class: "in" }, ...body, el("div", { class: "at" }, it.title)));
+  box.hidden = false;
+}
+document.addEventListener("visibilitychange", checkAway);
+window.addEventListener("pageshow", checkAway);
+window.addEventListener("focus", checkAway);
+function detail(it) {
+  const parts = it.parts || [];
+  const kids = [];
+  if (it.interesting) kids.push(el("p", { class: "interesting" }, el("b", {}, "What's interesting: "), it.interesting));
+  if (parts.length === 4) kids.push(el("div", { class: "parts", "aria-label": "Score breakdown" },
+    `Interest ${parts[0]}/35`, `Hook ${parts[1]}/30`, `Quality ${parts[2]}/20`, `Ease ${parts[3]}/15`));
+  if (it.also_in?.length) kids.push(el("div", { class: "also" }, "Also covered by: ",
+    it.also_in.map((a, i) => [i ? ", " : "", a.source])));
+  return kids;
+}
+function card(it, isPick) {
+  return el("article", { class: "card" + (isPick ? " pick" : "") },
+    el("div", { class: "score v-" + it.verdict, "aria-label": "Score " + it.score }, it.score),
+    el("div", { class: "body" }, titleLink(it), pills(it, isPick), el("p", { class: "why" }, it.why), ...detail(it), openRow(it), timeControl(it), actionBar(it), feedback(it)));
+}
+function openRow(it) {
+  // One tap: opens the article and moves it to Currently reading (unless it's already further along).
+  const u = verifiedUrl(it);
+  if (!u && it.origin === "user") return el("div", { class: "small" }, el("div", { class: "submitted" }, it.submitted_url),
+    it.check && (it.check.tries || 0) >= 3 ? "Micky couldn't verify this link after 3 tries, so it stays locked. Remove it, or save the original article's link instead." : "Locked until Micky verifies it on its next run.");
+  if (!u) return el("p", { class: "small" }, "⚠ Micky couldn't verify this link, so it can't be opened from here.");
+  return el("div", { class: "actions" }, el("a", { class: "open", href: u, target: "_blank", rel: "noopener", onclick: () => startReading(it) },
+    it.format === "video" ? "▶ Watch" : it.format === "podcast" ? "▶ Listen" : "Read now →"),
+    el("span", { class: "small" }, "When you come back, Micky asks how it was, then logs your time · On iPhone: aA → Show Reader"));
+}
+function row(it) {
+  const d = el("details", { class: "row", open: !!state.open[it.id], ontoggle: e => { state.open[it.id] = e.currentTarget.open; } },
+    el("summary", {}, el("span", { class: "n v-" + it.verdict }, it.score),
+      el("div", {}, el("div", { class: "t" }, it.title), el("div", { class: "w" }, `${it.source} · ${tl(it.topic)} · ${it.why}`), state.reading[it.id] ? el("div", { class: "w" }, statusPill(it.id)) : null, state.reactions[it.id] ? el("div", { class: "w" }, "You: " + (ACTION_LABEL[state.reactions[it.id].action] || "")) : null)),
+    el("div", { class: "more" }, titleLink(it, "div"), pills(it), ...detail(it), openRow(it), timeControl(it), actionBar(it), feedback(it)));
+  return d;
+}
+
+/* ---------- Today ---------- */
+const isDone = id => ["completed", "archived"].includes(state.reading[id]?.status);
+// Leaves Today's picks (the user's rule, 8 Dec 2026): finished, or marked Not for me. A piece you just passed on
+// stays until you save its why-box (or tap Skip the why), so you can still say why.
+const isGone = id => !state.keep.has(id) && (isDone(id) || state.reactions[id]?.action === "skip");
+function renderToday() {
+  const day = curDay();
+  $("#subline").textContent = day ? fmtDate(day.date) : "Your daily reading, scored and picked.";
+  if (!day) { $("#runstrip").replaceChildren(); $("#picks").replaceChildren(el("div", { class: "empty" }, state.db ? "No digest yet. Micky's first run fills this in." : "Loading…")); $("#rows").replaceChildren(); return; }
+  const s = day.stats || {};
+  $("#runstrip").replaceChildren(
+    el("span", {}, "Scanned ", el("b", {}, s.sources ?? "–"), " sources"),
+    el("span", {}, el("b", {}, s.raw ?? "–"), " new items"),
+    el("span", {}, el("b", {}, (s.rule_dropped ?? 0) + (s.dupes_merged ?? 0)), " filtered or merged"),
+    el("span", {}, el("b", {}, s.scored ?? day.items.length), " scored"),
+    el("span", {}, el("b", {}, s.must ?? 0), " must-reads · ", el("b", {}, s.worth ?? 0), " worth reading"),
+    day.generated_at ? el("span", {}, "Run " + new Date(day.generated_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) : null);
+  $("#daynote").textContent = day.note || ""; $("#daynote").hidden = !day.note;
+  const byId = Object.fromEntries(day.items.map(i => [i.id, i]));
+  const picks = (day.picks || []).map(id => byId[id]).filter(Boolean);
+  // Finished or Not for me picks leave the top and wait in a collapsed "Done today" group underneath.
+  const open = picks.filter(p => !isGone(p.id)), fin = picks.filter(p => isGone(p.id));
+  $("#pickmeta").replaceChildren(...(open.length ? [`${open.length} left · `, el("mark", { class: "num" }, `about ${open.reduce((a, b) => a + (b.minutes || 0), 0)} min`)] : picks.length ? ["All done for today"] : []));
+  $("#picks").replaceChildren(...(open.length ? open.map(p => card(p, true)) : [el("div", { class: "empty" }, picks.length ? "You've been through all of today's picks. Nice." : "Nothing cleared the bar today.")]),
+    ...(fin.length ? [el("details", { class: "finished" }, el("summary", {}, `Done today (${fin.length}): ` + [[fin.filter(p => isDone(p.id)).length, "finished"], [fin.filter(p => !isDone(p.id)).length, "not for me"]].filter(x => x[0]).map(x => x.join(" ")).join(", ")), ...fin.map(row))] : []));
+  const bonus = day.bonus && byId[day.bonus];
+  const bonusHead = bonus && el("h3", {}, "Bonus long " + (bonus.format === "video" || bonus.format === "podcast" ? "listen" : "read") + " (outside your 30 minutes)");
+  $("#bonus").replaceChildren(...(!bonus ? [] : isGone(bonus.id) ? [el("details", { class: "finished" }, el("summary", {}, (isDone(bonus.id) ? "Finished" : "Not for me") + ": bonus " + (bonus.format === "video" || bonus.format === "podcast" ? "listen" : "read")), row(bonus))] : [bonusHead, card(bonus, true)]));
+  // New topics to try: a light, daily slot outside the 30-minute picks (the user's request, 6 Dec 2026).
+  for (const d of Object.values(state.days)) Object.assign(XTOPICS, d.explore_topics || {});
+  const xs = (day.explore || []).map(id => byId[id]).filter(Boolean);
+  $("#xsec").hidden = !xs.length;
+  $("#explore").replaceChildren(...xs.filter(x => !isGone(x.id)).map(x => card(x, true)),
+    ...(xs.some(x => isGone(x.id)) ? [el("details", { class: "finished" }, el("summary", {}, "Done: new topics"), ...xs.filter(x => isGone(x.id)).map(row))] : []));
+  $("#c-today").textContent = open.length || "";
+
+  const vt = [["all","All"],["must","Must read"],["worth","Worth reading"],["skim","Skim"],["skip","Skip"]];
+  $("#vtabs").replaceChildren(...vt.map(([k, l]) => el("button", { class: "tab", type: "button", "aria-pressed": String(state.vfilter === k),
+    onclick: () => { state.vfilter = k; renderToday(); } }, l + (k === "all" ? "" : ` ${day.items.filter(i => i.verdict === k).length}`))));
+  const tsel = $("#topicf"); const have = new Set(day.items.map(i => i.topic));
+  tsel.replaceChildren(el("option", { value: "" }, "All topics"), ...[...Object.keys(TOPICS), ...Object.keys(XTOPICS)].filter(t => have.has(t)).map(t => el("option", { value: t, selected: state.topic === t }, tl(t))));
+  const q = state.search.toLowerCase();
+  const hit = day.items.filter(i => (state.vfilter === "all" || i.verdict === state.vfilter) && (!state.topic || i.topic === state.topic) && (!q || i.title.toLowerCase().includes(q)));
+  const list = [...hit.filter(i => !isDone(i.id)), ...hit.filter(i => isDone(i.id))]; // finished items sink to the bottom
+  const hiddenN = (s.skip_hidden || 0) + (s.skim_hidden || 0);
+  $("#allmeta").textContent = `${list.length} of ${day.items.length}` + (hiddenN ? ` · ${hiddenN} lowest-scoring skips not shown (board size limit)` : "");
+  $("#rows").replaceChildren(...(list.length ? list.slice(0, 400).map(row) : [el("div", { class: "empty" }, "No items match.")]));
+}
+$("#topicf").addEventListener("change", e => { state.topic = e.target.value; renderToday(); });
+$("#q").addEventListener("input", e => { state.search = e.target.value; renderToday(); });
+$("#daypick").addEventListener("change", e => { state.day = e.target.value; renderAll(); });
+
+/* ---------- Questions ---------- */
+function renderQuestions() {
+  const open = state.questions.filter(q => !state.answers[q.id]).sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+  $("#qsec").hidden = !open.length;
+  $("#questions").replaceChildren(...open.slice(0, 4).map(qCard));
+  const answered = state.questions.filter(q => state.answers[q.id]);
+  $("#answered").replaceChildren(...(answered.length ? answered.map(q => el("li", {}, el("b", {}, q.q), el("br"), fmtAnswer(q, state.answers[q.id]))) : [el("li", {}, "No answers yet.")]));
+}
+function fmtAnswer(q, a) {
+  const v = a.answer;
+  let s = Array.isArray(v) ? v.join(", ") : (v && typeof v === "object") ? Object.entries(v).map(([k, x]) => `${tl(k)}: ${x}`).join(" · ") : String(v ?? "");
+  return s + (a.note ? ` — “${a.note}”` : "");
+}
+function qCard(q) {
+  const st = el("span", { class: "status" });
+  let value = q.type === "multi" ? new Set() : q.type === "topics" ? {} : "";
+  const note = el("input", { type: "text", placeholder: "Anything to add? (optional)", "aria-label": "Note" });
+  let input;
+  if (q.type === "single" || q.type === "multi") {
+    input = el("div", { class: "opts" }, (q.options || []).map(o => el("button", { class: "reason", type: "button", "aria-pressed": "false", onclick: e => {
+      if (q.type === "single") { value = o; e.currentTarget.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget))); }
+      else { value.has(o) ? value.delete(o) : value.add(o); e.currentTarget.setAttribute("aria-pressed", String(value.has(o))); } } }, o)));
+  } else if (q.type === "topics") {
+    const levels = q.options?.length ? q.options : ["Core", "Sometimes", "Rarely"];
+    input = el("div", { class: "topicgrid" }, Object.entries(TOPICS).map(([k, label]) => [el("span", {}, label),
+      el("div", { class: "seg", role: "group", "aria-label": label }, levels.map(l => el("button", { type: "button", "aria-pressed": "false", onclick: e => {
+        value[k] = l; e.currentTarget.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget))); } }, l)))]));
+  } else {
+    input = el("textarea", { "aria-label": q.q, oninput: e => { value = e.target.value; } });
+  }
+  return el("div", { class: "q" }, el("h3", {}, q.q), q.context ? el("p", { class: "ctx" }, q.context) : null, input, q.type === "text" ? null : note,
+    el("div", { class: "actions" }, el("button", { class: "save", type: "button", onclick: async () => {
+      const ans = value instanceof Set ? [...value] : value;
+      if ((Array.isArray(ans) && !ans.length) || ans === "" || (typeof ans === "object" && !Array.isArray(ans) && !Object.keys(ans).length)) { st.textContent = "Pick an answer first."; return; }
+      if (!state.db || !state.canWrite) { st.textContent = "Only the board's owner can answer."; return; }
+      const doc = { answer: ans, note: q.type === "text" ? "" : note.value.trim(), at: new Date().toISOString(), q: q.q };
+      try { await state.db.collection("answers").doc(q.id).set(doc); st.textContent = "Saved. Micky reads it on the next run."; }
+      catch { st.textContent = "Didn't save. Try again."; }
+    } }, "Save answer"), st));
+}
+
+/* ---------- Calibrate ---------- */
+function renderCalib() {
+  const day = curDay();
+  const byId = day ? Object.fromEntries(day.items.map(i => [i.id, i])) : {};
+  const set = (day?.calibrate || []).map(id => byId[id]).filter(Boolean);
+  const todo = set.filter(i => !state.reactions[i.id]);
+  $("#c-cal").textContent = todo.length || "";
+  if (!set.length) { $("#calib").replaceChildren(el("div", { class: "empty" }, "No calibration set today. Micky adds one while it's still learning your taste.")); return; }
+  const done = set.length - todo.length;
+  const bar = el("div", { class: "progress", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": set.length, "aria-valuenow": done }, el("i", { style: `width:${Math.round(done / set.length * 100)}%` }));
+  if (!todo.length) { $("#calib").replaceChildren(bar, el("div", { class: "empty" }, `All ${set.length} done. Micky folds these into tomorrow's scores.`)); return; }
+  const it = todo[0];
+  const u = verifiedUrl(it);
+  const go =(a, label) => el("button", { class: "act big" + (a === "skip" ? " neg" : ""), type: "button", onclick: () => react(it, a, { calibration: true }) }, label);
+  $("#calib").replaceChildren(bar, el("p", { class: "small" }, `${done + 1} of ${set.length}. Would you read this? Micky's score is hidden so it doesn't sway you.`),
+    el("div", { class: "calib" },
+      el("h3", {}, u ? el("a", { href: u, target: "_blank", rel: "noopener" }, it.title) : it.title),
+      el("div", { class: "pills" }, el("span", { class: "pill" }, tl(it.topic)), el("span", { class: "pill" }, it.source), el("span", { class: "pill" }, (it.minutes || "?") + " min")),
+      it.summary ? el("p", { class: "interesting" }, it.summary) : null,
+      el("div", { class: "actions" }, go("loved", "Yes, I'd read it"), go("later", "Maybe"), go("skip", "No"))));
+}
+
+/* ---------- Reading list ---------- */
+function renderSaved() {
+  const all = Object.entries(state.reading).map(([id, r]) => readingItem(id, r));
+  const by = Object.fromEntries(STATUS.map(([k]) => [k, all.filter(x => x.status === k).sort((a, b) => (b.updated || "").localeCompare(a.updated || ""))]));
+  const active = by.selected.length + by.not_started.length + by.reading.length;
+  $("#c-saved").textContent = active || "";
+  const tabs = [["active", "Active", active], ...STATUS.map(([k, l]) => [k, l, by[k].length])];
+  const tabRow = el("div", { class: "filters", role: "group", "aria-label": "Reading status" }, tabs.map(([k, l, n]) =>
+    el("button", { class: "tab", type: "button", "aria-pressed": String(state.listTab === k), onclick: () => { state.listTab = k; renderSaved(); } }, `${l} ${n}`)));
+  const groups = state.listTab === "active" ? ["reading", "not_started", "selected"] : [state.listTab];
+  const sections = groups.map(k => {
+    const list = by[k];
+    if (state.listTab === "active" && !list.length) return null;
+    return el("section", { class: "section" },
+      state.listTab === "active" ? el("h3", {}, `${STATUS_LABEL[k]} · ${list.length}`) : null,
+      ...(list.length ? list.map(listCard) : [el("div", { class: "empty" }, `Nothing ${STATUS_LABEL[k].toLowerCase()} yet.`)]));
+  }).filter(Boolean);
+  $("#saved").replaceChildren(tabRow, ...(sections.length ? sections : [el("div", { class: "empty" }, "Your reading list is empty. Anything you open with Read now lands here, and you can paste links above.")]));
+}
+function listCard(it) {
+  const last = (it.history || []).at(-1);
+  const started = (it.history || []).find(h => h.status === "reading");
+  const saved = it.origin === "user";
+  const meta = [saved ? (it.source + (it.topic ? " · " + tl(it.topic) : "")) : `${it.source} · ${tl(it.topic)}`,
+    it.minutes ? `${it.minutes} min` : "", saved ? `saved ${new Date(it.saved_at || it.updated).toLocaleDateString()}` : it.date ? `found ${it.date}` : "",
+    started && it.status !== "reading" ? `started ${new Date(started.at).toLocaleDateString()}` : "",
+    last ? `updated ${new Date(last.at).toLocaleDateString()}` : ""].filter(Boolean).join(" · ");
+  const r = state.reactions[it.id];
+  const nudge = it.status === "completed" && !(r && FEEDBACK.some(f => f[0] === r.action)) ? el("p", { class: "small" }, "Finished it? Tell Micky how it was below, so it learns what you really like.") : null;
+  return el("div", { class: "card" }, el("div", { class: "score v-" + (it.verdict || "skim"), title: saved ? "Saved by you" : null }, saved ? "＋" : it.score ?? "–"),
+    el("div", { class: "body" }, titleLink(it), el("div", { class: "pills" }, statusPill(it.id), saved ? verifiedPill(it) : null), el("div", { class: "meta" }, meta),
+      saved && it.about ? el("p", { class: "why" }, it.about) : null,
+      saved && it.note ? el("p", { class: "small" }, el("b", {}, "Your note: "), it.note) : null,
+      saved ? openRow(it) : null, nudge, timeControl(it), actionBar(it, true), feedback(it)));
+}
+
+/* ---------- Learning ---------- */
+function renderLearning() {
+  const L = state.learning || {};
+  const rs = Object.values(state.reactions);
+  const pct = x => x == null ? "–" : Math.round(x * 100) + "%";
+  $("#lstats").replaceChildren(
+    el("div", { class: "stat" }, el("span", { class: "n" }, rs.length), el("span", { class: "s" }, "reactions so far")),
+    el("div", { class: "stat" }, el("span", { class: "n" }, pct(L.high_score_hit_rate)), el("span", { class: "s" }, "of 70+ scores you liked")),
+    el("div", { class: "stat" }, el("span", { class: "n" }, L.avg_score_liked ?? "–"), el("span", { class: "s" }, "avg score of items you liked")),
+    el("div", { class: "stat" }, el("span", { class: "n" }, L.avg_score_skipped ?? "–"), el("span", { class: "s" }, "avg score of items you skipped")));
+  const learned = L.learned || [];
+  $("#learned").replaceChildren(...(learned.length ? learned.map(x => el("li", {}, x)) : [el("li", {}, "Nothing yet. React to a few items and answer the questions on Today.")]));
+  const feats = [...(L.likes || []), ...(L.dislikes || [])].sort((a, b) => b.affinity - a.affinity);
+  const label = f => { const [k, v] = f.split(":"); return (k === "topic" ? tl(v) : k === "hook" ? (HOOK[v] || v) : v) + ` (${k})`; };
+  $("#tastebars").replaceChildren(...(feats.length ? feats.map(f => {
+    const w = Math.min(50, Math.abs(f.affinity) * 50);
+    return el("div", { class: "bar" }, el("span", {}, label(f.feature)),
+      el("div", { class: "track" }, el("i", { style: f.affinity >= 0 ? `left:50%;width:${w}%;background:var(--must)` : `right:50%;width:${w}%;background:var(--bad)` })),
+      el("span", { class: "v" }, (f.affinity > 0 ? "+" : "") + f.affinity));
+  }) : [el("div", { class: "empty" }, "Signals appear once you've reacted to a couple of items per topic or source.")]));
+  const reasons = Object.entries(L.reasons || {});
+  $("#reasonpills").replaceChildren(...(reasons.length ? reasons.map(([k, n]) => el("span", { class: "pill" }, `${k} · ${n}`)) : [el("span", { class: "small" }, "No reasons given yet.")]));
+  const ch = L.changes || [];
+  $("#changes").replaceChildren(...(ch.length ? ch.slice(0, 15).map(c => el("li", {}, typeof c === "string" ? c : `${c.date || ""} — ${c.change || ""}`)) : [el("li", {}, "No changes yet.")]));
+}
+
+/* ---------- Scorecard ---------- */
+const GOAL = 30;
+const DOW = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const parseDay = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const monday = d => addDays(d, -((d.getDay() + 6) % 7));
+const shortDate = d => d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+function ledger() {
+  // day -> {total, topics:{topic: min}} from every logged reading session
+  const days = {};
+  for (const [id, raw] of Object.entries(state.reading)) { const r = readingItem(id, raw); const t = r.topic || "other"; for (const s of r.sessions || []) {
+    const m = Number(s.minutes) || 0; if (!s.day || !m) continue;
+    const d = days[s.day] || (days[s.day] = { total: 0, topics: {} });
+    d.total += m; d.topics[t] = (d.topics[t] || 0) + m;
+  } }
+  return days;
+}
+function sumRange(L, start, n) { let t = 0; const topics = {}; for (let i = 0; i < n; i++) { const d = L[localDay(addDays(start, i))]; if (!d) continue; t += d.total; for (const [k, v] of Object.entries(d.topics)) topics[k] = (topics[k] || 0) + v; } return { total: t, topics }; }
+function streak(L) { let n = 0, d = new Date(); if ((L[localDay(d)]?.total || 0) < GOAL) d = addDays(d, -1); while ((L[localDay(d)]?.total || 0) >= GOAL) { n++; d = addDays(d, -1); } return n; }
+function tile(n, s, pct, hl) { return el("div", { class: "stat" }, el(hl ? "mark" : "span", { class: "n" }, n), el("span", { class: "s" }, s), pct != null ? el("div", { class: "progress" }, el("i", { style: `width:${Math.min(100, Math.round(pct))}%` })) : null); }
+
+/* Goals (the user's, 6 Dec 2026): 30 minutes of news and 10 book pages a day, tracked apart and together.
+   Overall scores each day out of 100: news counts for half (30 min = 50) and the book for half (10 pages = 50),
+   so minutes and pages never get mixed. Overall also shows total reading time (news + book minutes). */
+const BOOK_GOAL = 10;
+const books = () => (window.luckyBooks ? window.luckyBooks.daily() : {});
+const dayScore = (n, p) => Math.round(Math.min(n / GOAL, 1) * 50 + Math.min(p / BOOK_GOAL, 1) * 50);
+function scMetrics() {
+  const L = ledger(), B = books(), mode = window.MICKY_LUCKY ? (state.scMode || "overall") : "news";
+  const news = k => L[k]?.total || 0, pages = k => B[k]?.pages || 0, bmin = k => B[k]?.mins || 0;
+  const M = {
+    news: { v: news, goal: GOAL, unit: "min", label: "minutes of news", hit: k => news(k) >= GOAL },
+    book: { v: pages, goal: BOOK_GOAL, unit: "pages", label: "book pages", hit: k => pages(k) >= BOOK_GOAL },
+    overall: { v: k => dayScore(news(k), pages(k)), goal: 100, unit: "%", label: "daily score", hit: k => news(k) >= GOAL && pages(k) >= BOOK_GOAL },
+  }[mode];
+  return { L, B, mode, news, pages, bmin, M };
+}
+function goalStreak(hit) { let n = 0, d = new Date(); if (!hit(localDay(d))) d = addDays(d, -1); while (hit(localDay(d))) { n++; d = addDays(d, -1); } return n; }
+
+function renderScore() {
+  const { L, mode, news, pages, bmin, M } = scMetrics();
+  const today = new Date(), todayKey = localDay(today);
+  const wkStart = addDays(monday(today), 7 * (state.weekOffset || 0));
+  const elapsedW = state.weekOffset ? 7 : ((today.getDay() + 6) % 7) + 1;
+  const wk = sumRange(L, wkStart, 7);
+  const mBase = new Date(today.getFullYear(), today.getMonth() + (state.monthOffset || 0), 1);
+  const dim = new Date(mBase.getFullYear(), mBase.getMonth() + 1, 0).getDate();
+  const elapsedM = state.monthOffset ? dim : today.getDate();
+  const mo = sumRange(L, mBase, dim);
+  const keysFrom = (start, n) => Array.from({ length: n }, (_, i) => localDay(addDays(start, i)));
+  const wKeys = keysFrom(wkStart, 7), mKeys = keysFrom(mBase, dim);
+  const wPast = wKeys.slice(0, elapsedW), mPast = mKeys.slice(0, elapsedM);
+  const sum = (ks, f) => ks.reduce((t, k) => t + f(k), 0);
+  const avg = ks => ks.length ? Math.round(sum(ks, M.v) / ks.length) : 0;
+  const tN = news(todayKey), tP = pages(todayKey);
+  $("#c-score").textContent = !window.MICKY_LUCKY ? (tN ? `${tN}m` : "") : (tN || tP) ? `${dayScore(tN, tP)}%` : "";
+  $("#sc-mode").hidden = !window.MICKY_LUCKY;
+  $("#sc-mode").replaceChildren(...[["overall", "Overall"], ["news", "News · 30 min"], ["book", "Book · 10 pages"]].map(([k, l]) =>
+    el("button", { class: "tab", type: "button", "aria-pressed": String(mode === k), onclick: () => { state.scMode = k; renderScore(); } }, l)));
+
+  if (mode === "news") $("#sc-tiles").replaceChildren(
+    tile(`${tN}/${GOAL}`, "minutes of news today", tN / GOAL * 100),
+    tile(`${wk.total}/${GOAL * 7}`, state.weekOffset ? "minutes that week" : `this week · on pace for ${GOAL * elapsedW} by today`, wk.total / (GOAL * 7) * 100, true),
+    tile(`${mo.total}/${GOAL * dim}`, state.monthOffset ? "minutes that month" : `this month · ${GOAL * elapsedM} due by today`, mo.total / (GOAL * dim) * 100),
+    tile(goalStreak(M.hit), "day streak at 30+ min"));
+  else if (mode === "book") { const wp = sum(wKeys, pages), mp = sum(mKeys, pages); $("#sc-tiles").replaceChildren(
+    tile(`${tP}/${BOOK_GOAL}`, "book pages today", tP / BOOK_GOAL * 100),
+    tile(`${wp}/${BOOK_GOAL * 7}`, state.weekOffset ? "pages that week" : `this week · on pace for ${BOOK_GOAL * elapsedW} by today`, wp / (BOOK_GOAL * 7) * 100, true),
+    tile(`${mp}/${BOOK_GOAL * dim}`, state.monthOffset ? "pages that month" : `this month · ${BOOK_GOAL * elapsedM} due by today`, mp / (BOOK_GOAL * dim) * 100),
+    tile(goalStreak(M.hit), "day streak at 10+ pages")); }
+  else { const both = ks => ks.filter(M.hit).length, tot = ks => sum(ks, news) + sum(ks, bmin); $("#sc-tiles").replaceChildren(
+    tile(`${dayScore(tN, tP)}%`, `today · news ${tN}/${GOAL} min · book ${tP}/${BOOK_GOAL} pages`, dayScore(tN, tP)),
+    tile(`${avg(wPast)}%`, `${state.weekOffset ? "that week" : "this week"} · both goals on ${both(wPast)} of ${wPast.length} days · ${tot(wPast)} min read`, avg(wPast), true),
+    tile(`${avg(mPast)}%`, `${state.monthOffset ? "that month" : "this month"} · both goals on ${both(mPast)} of ${mPast.length} days · ${tot(mPast)} min read`, avg(mPast)),
+    tile(goalStreak(M.hit), "day streak with both goals")); }
+
+  // Week chart. News and Book: one bar per day against the goal line. Overall: news half + book half, out of 100.
+  const vals = DOW.map((_, i) => { const d = addDays(wkStart, i), key = localDay(d); return { d, key, v: M.v(key), n: news(key), p: pages(key), future: d > today }; });
+  const top = mode === "overall" ? 100 : Math.max(M.goal * 2, ...vals.map(x => x.v)) * 1.15;
+  const W = 640, H = 220, padL = 34, padB = 28, padT = 18, bw = 44;
+  const y = v => padT + (H - padT - padB) * (1 - v / (mode === "overall" ? 112 : top)), step = (W - padL - 10) / 7;
+  const bar = (cx, from, to, fill, roundTop) => to <= from ? "" : roundTop
+    ? `<path d="M${cx - bw / 2},${y(from)} V${y(to) + 4} Q${cx - bw / 2},${y(to)} ${cx - bw / 2 + 4},${y(to)} H${cx + bw / 2 - 4} Q${cx + bw / 2},${y(to)} ${cx + bw / 2},${y(to) + 4} V${y(from)} Z" fill="${fill}"/>`
+    : `<rect x="${cx - bw / 2}" y="${y(to)}" width="${bw}" height="${y(from) - y(to)}" fill="${fill}"/>`;
+  const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${M.label} per day this week against the goal">
+    <line x1="${padL}" x2="${W - 6}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>
+    <line x1="${padL}" x2="${W - 6}" y1="${y(M.goal)}" y2="${y(M.goal)}" stroke="var(--muted)" stroke-dasharray="4 4"/>
+    <text x="${padL - 4}" y="${y(M.goal) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${M.goal}</text>
+    ${vals.map((x, i) => { const cx = padL + step * i + step / 2;
+      let bars, tip;
+      if (mode === "overall") {
+        const nh = Math.min(x.n / GOAL, 1) * 50, ph = Math.min(x.p / BOOK_GOAL, 1) * 50;
+        bars = bar(cx, 0, nh, "var(--accent)", !ph) + bar(cx, nh, nh + ph, "var(--chart-3)", true);
+        tip = `${x.v}% · news ${x.n}/${GOAL} min · book ${x.p}/${BOOK_GOAL} pages`;
+      } else {
+        bars = x.v ? bar(cx, 0, x.v, x.v >= M.goal ? "var(--accent)" : "var(--accent-dim)", true) : "";
+        tip = `${x.v} ${M.unit}${x.v < M.goal ? `, ${M.goal - x.v} under goal` : ", goal met"}`;
+      }
+      return `<g><title>${DOW[i]} ${shortDate(x.d)}: ${x.future ? "upcoming" : tip}</title>
+        <rect x="${cx - step / 2}" y="${padT}" width="${step}" height="${H - padT - padB}" fill="transparent"/>
+        ${bars}
+        <text x="${cx}" y="${(x.v ? y(Math.min(x.v, mode === "overall" ? 100 : x.v)) : y(0)) - 5}" text-anchor="middle" font-size="12" font-family="var(--font-data)" fill="var(--ink)">${x.future ? "" : x.v + (mode === "overall" && x.v ? "%" : "")}</text>
+        <text x="${cx}" y="${H - 9}" text-anchor="middle" font-size="11" fill="${x.key === todayKey ? "var(--ink)" : "var(--muted)"}" font-weight="${x.key === todayKey ? 600 : 400}">${DOW[i]} ${x.d.getDate()}</text></g>`; }).join("")}
+  </svg>`;
+  $("#sc-week").innerHTML = svg;
+  $("#sc-wlegend").hidden = mode !== "overall";
+  $("#sc-wlegend").replaceChildren(el("span", {}, el("i", { class: "sw", style: "background:var(--accent)" }), "News (30 min = 50)"), el("span", {}, el("i", { class: "sw", style: "background:var(--chart-3)" }), "Book (10 pages = 50)"));
+  $("#sc-weektitle").textContent = state.weekOffset ? `Week of ${shortDate(wkStart)}` : "This week";
+  const past = vals.filter(x => !x.future), low = past.filter(x => !M.hit(x.key));
+  const dname = x => DOW[(x.d.getDay() + 6) % 7];
+  $("#sc-weeksum").textContent = !past.length ? "This week hasn't started yet." :
+    mode === "news" ? `${wk.total} of ${GOAL * 7} minutes (${Math.round(wk.total / (GOAL * 7) * 100)}%). Goal met on ${past.length - low.length} of ${past.length} days so far.` + (low.length ? ` Under 30: ${low.map(x => `${dname(x)} (${x.n})`).join(", ")}.` : "")
+    : mode === "book" ? `${sum(wPast, pages)} of ${BOOK_GOAL * 7} pages. Goal met on ${past.length - low.length} of ${past.length} days so far.` + (low.length ? ` Under 10: ${low.map(x => `${dname(x)} (${x.p})`).join(", ")}.` : "")
+    : `Average ${avg(wPast)}%. Both goals met on ${past.length - low.length} of ${past.length} days; ${sum(wPast, news)} min of news and ${sum(wPast, pages)} book pages (about ${sum(wPast, bmin)} min).` + (low.length ? ` Short: ${low.map(x => `${dname(x)} (${x.n < GOAL ? "news " + x.n + "m" : ""}${x.n < GOAL && x.p < BOOK_GOAL ? ", " : ""}${x.p < BOOK_GOAL ? "book " + x.p + "p" : ""})`).join("; ")}.` : "");
+  const R = state.review || {};
+  const wr = R.week && R.week.start === localDay(wkStart) ? R.week : null;
+  $("#sc-review").hidden = !wr;
+  if (wr) $("#sc-review").replaceChildren(el("b", {}, "Micky's weekly review: "), wr.summary || "",
+    wr.book_note ? el("div", {}, wr.book_note) : null,
+    ...(wr.low_days || []).map(d => el("div", { class: "small" }, `${d.day}: ${d.minutes} min news` + (d.pages != null ? ` · ${d.pages} pages` : "") + ` · ${d.reason || ""}`)));
+
+  // Month calendar heatmap.
+  $("#sc-monthtitle").textContent = mBase.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const lead = (mBase.getDay() + 6) % 7, cells = [...DOW.map(d => el("div", { class: "dow" }, d)), ...Array.from({ length: lead }, () => el("div"))];
+  const BANDS = { news: [[15, "1–14"], [GOAL, "15–29"], [45, "30–44"], [Infinity, "45+"]], book: [[5, "1–4"], [BOOK_GOAL, "5–9"], [20, "10–19"], [Infinity, "20+"]], overall: [[50, "1–49"], [75, "50–74"], [100, "75–99"], [Infinity, "100"]] }[mode];
+  const band = v => v <= 0 ? 0 : BANDS.findIndex(([lim]) => v < lim) + 1;
+  for (let i = 1; i <= dim; i++) {
+    const d = new Date(mBase.getFullYear(), mBase.getMonth(), i), key = localDay(d), v = M.v(key), fut = d > today;
+    cells.push(el("div", { class: `day b${fut ? "f" : band(v)}` + (key === todayKey ? " today" : ""), title: `${shortDate(d)}: ${fut ? "upcoming" : mode === "overall" ? `${v}% (news ${news(key)} min, book ${pages(key)} pages)` : v + " " + M.unit}` },
+      el("span", { class: "dn" }, i), fut || !v ? null : el("span", { class: "dv" }, v)));
+  }
+  $("#sc-month").replaceChildren(...cells);
+  $("#sc-legend").replaceChildren(...[["b0", "0"], ...BANDS.map(([, l], i) => ["b" + (i + 1), l])].map(([c, l]) => el("span", {}, el("i", { class: "sw " + c }), l + " " + M.unit)));
+  const mHit = mPast.filter(M.hit).length;
+  $("#sc-monthsum").textContent = mode === "news" ? `${mo.total} of ${GOAL * dim} minutes for the month (${Math.round(mo.total / (GOAL * dim) * 100)}%). Goal met on ${mHit} of ${elapsedM} days` + (elapsedM ? `, average ${Math.round(mo.total / elapsedM)} min a day.` : ".")
+    : mode === "book" ? `${sum(mKeys, pages)} of ${BOOK_GOAL * dim} pages for the month. Goal met on ${mHit} of ${elapsedM} days` + (elapsedM ? `, average ${Math.round(sum(mPast, pages) / elapsedM * 10) / 10} pages a day.` : ".")
+    : `Average ${avg(mPast)}% a day. Both goals met on ${mHit} of ${elapsedM} days; ${sum(mPast, news)} min of news and ${sum(mPast, pages)} book pages.`;
+  const mr = R.month && R.month.month === localDay(mBase).slice(0, 7) ? R.month : null;
+  $("#sc-mreview").hidden = !mr;
+  if (mr) $("#sc-mreview").replaceChildren(el("b", {}, "Micky's monthly review: "), mr.summary || "");
+
+  // Topics.
+  const range = state.topicRange || "week";
+  $("#sc-range").replaceChildren(...[["week", "Week"], ["month", "Month"]].map(([k, l]) => el("button", { class: "tab", type: "button", "aria-pressed": String(range === k), onclick: () => { state.topicRange = k; renderScore(); } }, l)));
+  const src = range === "week" ? wk : mo;
+  const rows = Object.entries(src.topics).sort((a, b) => b[1] - a[1]);
+  const tmax = Math.max(1, ...rows.map(r => r[1]));
+  $("#sc-topics").replaceChildren(...(rows.length ? rows.map(([k, v]) => el("div", { class: "bar", title: `${tl(k)}: ${v} min` }, el("span", {}, tl(k)),
+    el("div", { class: "track" }, el("i", { style: `left:0;width:${v / tmax * 100}%;background:var(--accent)` })),
+    el("span", { class: "v" }, `${v}m · ${Math.round(v / src.total * 100)}%`))) : [el("div", { class: "empty" }, "No reading logged for this " + range + " yet. Mark articles Completed, or log time while reading.")]));
+  const prevSrc = range === "week" ? sumRange(L, addDays(wkStart, -7), 7) : sumRange(L, new Date(mBase.getFullYear(), mBase.getMonth() - 1, 1), new Date(mBase.getFullYear(), mBase.getMonth(), 0).getDate());
+  const moves = rows.slice(0, 3).map(([k, v]) => { const p = prevSrc.topics[k] || 0; return `${tl(k)} ${v}m (${p ? (v >= p ? "+" : "") + (v - p) + " vs last " + range : "new this " + range})`; });
+  $("#sc-topicnote").textContent = rows.length ? "Top topics: " + moves.join(" · ") : "";
+
+  // Picked vs finished per topic (picks in the loaded days).
+  const fit = {};
+  for (const d of Object.values(state.days)) { const byId = Object.fromEntries((d.items || []).map(i => [i.id, i])); for (const id of [...(d.picks || []), d.bonus].filter(Boolean)) { const it = byId[id]; if (!it) continue;
+    const f = fit[it.topic] || (fit[it.topic] = { picked: 0, done: 0 }); f.picked++; if (["completed", "archived"].includes(state.reading[id]?.status) && logged(state.reading[id]) > 0) f.done++; } }
+  const frows = Object.entries(fit).sort((a, b) => b[1].picked - a[1].picked);
+  $("#sc-fit").replaceChildren(...(frows.length ? frows.map(([k, f]) => el("div", { class: "bar", title: `${tl(k)}: finished ${f.done} of ${f.picked} picks` }, el("span", {}, tl(k)),
+    el("div", { class: "track" }, el("i", { style: `left:0;width:100%;background:var(--sunk)` }), el("i", { style: `left:0;width:${f.done / f.picked * 100}%;background:var(--accent)` })),
+    el("span", { class: "v" }, `${f.done}/${f.picked}`))) : [el("div", { class: "empty" }, "Appears once Micky has published picks.")]));
+
+  // Manual log form.
+  if (!$("#sc-log").childElementCount) {
+    const t = el("input", { type: "text", placeholder: "What did you read?", "aria-label": "Title", style: "max-width:320px" });
+    const tp = el("select", { "aria-label": "Topic" }, Object.entries(TOPICS).map(([k, l]) => el("option", { value: k }, l)));
+    const m = el("input", { type: "number", min: "1", max: "600", placeholder: "min", class: "mins", "aria-label": "Minutes" });
+    const st = el("span", { class: "status" });
+    $("#sc-log").append(t, tp, m, el("button", { class: "save", type: "button", onclick: async () => {
+      const mins = Math.round(Number(m.value)); if (!t.value.trim() || !(mins > 0)) { st.textContent = "Add a title and minutes."; return; }
+      const now = new Date().toISOString(), id = "manual-" + Date.now();
+      await saveReading(id, { status: "completed", manual: true, title: t.value.trim(), url: "", source: "Logged by you", topic: tp.value, minutes: mins, score: null, verdict: "",
+        date: localDay(), sessions: [{ day: localDay(), minutes: mins, at: now }], completed_at: now, updated: now, history: [{ status: "completed", at: now }] });
+      t.value = ""; m.value = ""; st.textContent = "Logged.";
+    } }, "Log it"), st);
+  }
+}
+$("#wk-prev").addEventListener("click", () => { state.weekOffset = (state.weekOffset || 0) - 1; renderScore(); });
+$("#wk-next").addEventListener("click", () => { state.weekOffset = Math.min(0, (state.weekOffset || 0) + 1); renderScore(); });
+$("#mo-prev").addEventListener("click", () => { state.monthOffset = (state.monthOffset || 0) - 1; renderScore(); });
+$("#mo-next").addEventListener("click", () => { state.monthOffset = Math.min(0, (state.monthOffset || 0) + 1); renderScore(); });
+
+function renderDayPick() {
+  const sel = $("#daypick");
+  sel.replaceChildren(...state.dayIds.map(d => el("option", { value: d, selected: d === state.day }, fmtDate(d))));
+  sel.hidden = state.dayIds.length < 2;
+  // Looking at an older day? Say so, with one tap back to the latest.
+  const bar = $("#oldday"), newest = state.dayIds[0];
+  if (state.day && newest && state.day !== newest) {
+    bar.replaceChildren(`You're looking at ${fmtDate(state.day)}. `,
+      el("button", { class: "save", type: "button", onclick: () => { state.day = newest; renderAll(); scrollTo(0, 0); } }, `Go to the latest (${fmtDate(newest)})`));
+    bar.hidden = false;
+  } else { bar.hidden = true; bar.replaceChildren(); }
+}
+// iOS keeps a Home Screen app paused in memory, so opening it next morning can show yesterday's page with a
+// sleeping connection. Coming back after an hour or more reloads the board so it opens on the newest digest.
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
+  if (!hiddenAt || Date.now() - hiddenAt < 60 * 60 * 1000) return;
+  let saved = !away;   // a pending away timer must survive the reload (it lives in localStorage)
+  try { saved = saved || !!localStorage.getItem(AWAY_KEY); } catch {}
+  if (saved) location.reload();
+  else if (state.dayIds[0] && state.day !== state.dayIds[0]) { state.day = state.dayIds[0]; renderAll(); }
+});
+/* What Micky passes to Lucky (6 Dec 2026): meta/taste_for_lucky, written by each run from lucky_feed.py. */
+function renderFeed() {
+  const f = state.feed, box = $("#lfeed");
+  if (!window.MICKY_LUCKY) { box.closest("section").hidden = true; return; }
+  if (!f) { box.replaceChildren(el("div", { class: "empty" }, "Micky starts passing your reading taste to Lucky after its next run.")); return; }
+  const kids = [el("p", { class: "small" }, f.note || "")];
+  if ((f.themes || []).length) kids.push(el("div", {}, el("p", { class: "eyebrow" }, "Themes Lucky looks for"),
+    el("ul", { class: "list" }, f.themes.map(t => el("li", {}, el("b", {}, t.theme), t.evidence ? " · " + t.evidence : "")))));
+  if ((f.liked_topics || []).length) kids.push(el("div", { class: "feed" }, el("p", { class: "eyebrow" }, "Topics you liked"),
+    el("div", { class: "ftopics" }, f.liked_topics.map(t => el("span", { class: "pill" }, `${t.label} · ${t.interested} 👍`)))));
+  if ((f.avoid_topics || []).length) kids.push(el("div", { class: "feed" }, el("p", { class: "eyebrow" }, "Lucky steers away from"),
+    el("div", { class: "ftopics" }, f.avoid_topics.map(t => el("span", { class: "pill" }, `${t.label} · ${t.skip} 👎`)))));
+  kids.push(el("p", { class: "meta" }, `Updated ${f.date || ""}. Lucky uses it on its Sunday picks.`));
+  box.replaceChildren(...kids);
+}
+function renderAll() { renderDayPick(); renderToday(); renderQuestions(); renderCalib(); renderSaved(); renderScore(); renderLearning(); renderFeed(); }
+
+if (!window.MICKY_LUCKY) { $(".nav a[data-view=books]").hidden = true; $("#sc-goals").textContent = "Goal: 30 min of news a day"; }
+setupSaveForm(); route(); renderAll();
+
+(async () => {
+  const db = await window.claude?.use?.("db");
+  if (!db) { notice("Open this board on claude.ai while signed in to see Micky's picks."); $("#picks").replaceChildren(el("div", { class: "empty" }, "Not connected.")); return; }
+  state.db = db;
+  const user = await window.claude.use("user");
+  state.canWrite = (await user?.isOwner()) ?? false;
+  checkAway();   // if iOS reloaded the board while you were reading, ask now
+  let loaded = false;
+  const timer = setTimeout(() => { if (!loaded) notice("The board can't be reached right now. It will fill in when the connection comes back."); }, 10000);
+  const ok = s => { if (!s.metadata?.fromCache) { loaded = true; clearTimeout(timer); notice(""); } };
+  const fail = () => { clearTimeout(timer); notice("The board stopped updating. Reload the page to reconnect."); };
+  db.collection("days").orderBy("date", "desc").limit(7).onSnapshot(s => {
+    state.days = Object.fromEntries(s.docs.map(d => [d.id, d.data()]));
+    state.dayIds = s.docs.map(d => d.id);
+    // Always open on the newest digest, and jump to a new one the moment Micky's run publishes it.
+    // A day you picked by hand stays put until a newer digest arrives.
+    const newest = state.dayIds[0] || null;
+    if (!state.day || !state.days[state.day] || newest !== state.newestSeen) state.day = newest;
+    state.newestSeen = newest;
+    ok(s); renderAll();
+  }, fail);
+  db.collection("reactions").onSnapshot(s => { state.reactions = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); renderAll(); }, fail);
+  db.collection("reading").onSnapshot(s => { state.reading = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); renderAll(); }, fail);
+  db.doc("meta/saved_checks").onSnapshot(s => { state.savedChecks = (s.exists ? s.data()?.checks : null) || {}; renderSaved(); renderScore(); }, fail);
+  db.collection("questions").onSnapshot(s => { state.questions = s.docs.map(d => ({ id: d.id, ...d.data() })); renderQuestions(); }, fail);
+  db.collection("answers").onSnapshot(s => { state.answers = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); renderQuestions(); }, fail);
+  db.doc("meta/review").onSnapshot(s => { state.review = s.exists ? s.data() : null; renderScore(); }, fail);
+  db.doc("meta/learning").onSnapshot(s => { state.learning = s.exists ? s.data() : null; renderLearning(); }, fail);
+  db.doc("meta/taste_for_lucky").onSnapshot(s => { state.feed = s.exists ? s.data() : null; renderFeed(); }, fail);
+})();
+</script>
+<script>
+/* Lucky's Bookshelf (optional; off unless window.MICKY_LUCKY is true). Scoped: own helpers, bk- classes and ids, book_ collections. */
+(() => {
+if (!window.MICKY_LUCKY) return;
+const $ = s => document.querySelector(s);
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k === "style") n.setAttribute("style", v);
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) n.append(k instanceof Node ? k : String(k));
+  return n;
+}
+const safeUrl = u => (typeof u === "string" && u.startsWith("https://")) ? u : null;
+/* Paid picks only ever link to these official shops (same list as buy_links.py). */
+/* SETUP: your Amazon domain (same as [lucky] amazon_domain in config.toml). */
+const STORE_HOSTS = new Set(["www.amazon.com", "play.google.com", "books.apple.com"]);
+const storeUrl = u => { try { const p = new URL(u); return p.protocol === "https:" && STORE_HOSTS.has(p.hostname) && !p.username && !p.port ? p.href : null; } catch { return null; } };
+function buyLinks(s) {
+  const links = (Array.isArray(s.buy) ? s.buy : []).map(b => ({ ...b, href: storeUrl(b.url) })).filter(b => b.href);
+  return links.length ? el("div", { class: "buy" }, links.map(b => el("a", { class: "open", href: b.href, target: "_blank", rel: "noopener noreferrer" },
+    b.store + (b.format ? " · " + b.format : "") + (b.price ? " · " + b.price : "")))) : null;
+}
+const blobUrl = (id, url) => (typeof url === "string" && url.startsWith("/_blob/")) ? url : (/^[0-9a-f]{32}$/.test(id || "") ? "/_blob/" + id : null);
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+const nowIso = () => new Date().toISOString();
+const fmtDate = s => { try { return new Date(s).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); } catch { return ""; } };
+const hm = m => { m = Math.max(0, Math.round(m || 0)); if (m < 60) return m + " min"; const h = Math.floor(m / 60), r = m % 60; return h + " h" + (r ? " " + r + " min" : ""); };
+const COVERS = ["--chart-1","--chart-3","--chart-4","--chart-5","--chart-7","--chart-8","--chart-6"];
+const hash = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+function cover(b, small) {
+  return el("div", { class: "bk-cover", style: `--c:var(${COVERS[hash(b.id || b.title) % COVERS.length]})`, "aria-hidden": "true" },
+    el("span", { class: "bk-ct" }, b.title || ""), small ? null : el("span", { class: "bk-ca" }, b.author || ""));
+}
+function toast(t) { const n = $("#bk-toast"); n.textContent = t; n.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => n.hidden = true, 2600); }
+function notice(t) { const n = $("#bk-notice"); n.textContent = t || ""; n.hidden = !t; }
+
+const state = { taste: null, db: null, canWrite: false, books: {}, progress: {}, questions: [], answers: {}, suggestions: [], decisions: {}, requests: [], handled: {}, agent: null, uploads: [], handledUploads: {}, assets: null };
+const openRequests = () => state.requests.filter(r => !state.handled[r.id]);
+
+/* ---------- routing ---------- */
+const VIEWS = ["reading", "suggestions", "archive"];
+function route() {
+  const [top, sub] = location.hash.slice(1).split("/");
+  if (top !== "books") return;
+  const v = VIEWS.includes(sub) ? sub : "reading";
+  for (const id of VIEWS) $("#bk-v-" + id).hidden = id !== v;
+  document.querySelectorAll("#bk-tabs a").forEach(a => a.dataset.view === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- derived ---------- */
+function prog(id) { return state.progress[id] || null; }
+function statusOf(id) { const p = prog(id); return p?.status || "shelf"; }
+function shelfBooks() { return Object.values(state.books).filter(b => ["shelf", "reading"].includes(statusOf(b.id))); }
+function archiveBooks() { return Object.values(state.books).filter(b => ["finished", "set_aside"].includes(statusOf(b.id))); }
+function pagesOn(day) { let n = 0; for (const p of Object.values(state.progress)) n += (p.days && p.days[day]) || 0; return n; }
+function weekPages() { let n = 0; const d = new Date(); for (let i = 0; i < 7; i++) { const x = new Date(d); x.setDate(d.getDate() - i); const k = x.getFullYear() + "-" + String(x.getMonth()+1).padStart(2,"0") + "-" + String(x.getDate()).padStart(2,"0"); n += pagesOn(k); } return n; }
+function minsLeft(b, p) { const pages = b.pages || 1, page = p?.page || 1; return (b.minutes || pages * 1.3) * (1 - (page - 1) / pages); }
+
+/* ---------- one book at a time (the user's rule, 6 Dec 2026) and the 10-page daily goal ---------- */
+const PAGE_GOAL = 10;
+const byRecent = (a, b) => (prog(b.id)?.updated_at || "").localeCompare(prog(a.id)?.updated_at || "");
+function readingBooks() { return Object.values(state.books).filter(b => statusOf(b.id) === "reading").sort(byRecent); }
+function current() { return readingBooks()[0] || null; }
+// Up next: any extra open book first (older data), then shelf books, "Read this next" first, then oldest added.
+function upNext() {
+  const shelf = Object.values(state.books).filter(b => statusOf(b.id) === "shelf")
+    .sort((a, b) => (prog(b.id)?.up_next_at || "").localeCompare(prog(a.id)?.up_next_at || "") || (a.added_at || "").localeCompare(b.added_at || ""));
+  return [...readingBooks().slice(1), ...shelf];
+}
+const bookRate = b => (b && b.minutes && b.pages) ? b.minutes / b.pages : 1.3;
+/* Pages and minutes per day across all books, for the board's Scorecard. Minutes are the time the reader was
+   open and in use; days before that was measured fall back to pages x the book's minutes-per-page. */
+function daily() {
+  const out = {};
+  for (const [id, p] of Object.entries(state.progress)) {
+    const rate = bookRate(state.books[id]);
+    for (const [d, n] of Object.entries(p.days || {})) { const o = out[d] || (out[d] = { pages: 0, mins: 0 }); o.pages += n || 0; if (!(p.mins && p.mins[d] != null)) o.mins += (n || 0) * rate; }
+    for (const [d, m] of Object.entries(p.mins || {})) { const o = out[d] || (out[d] = { pages: 0, mins: 0 }); o.mins += m || 0; }
+  }
+  for (const o of Object.values(out)) o.mins = Math.round(o.mins);
+  return out;
+}
+window.luckyBooks = { daily, PAGE_GOAL, current: () => current() };
+function scoreRefresh() { try { if (typeof renderScore === "function") renderScore(); } catch (e) {} }
+const pctRead = (b, p) => Math.max(0, Math.min(100, Math.round(((p?.page || 1) - 1) / Math.max(1, (b.pages || 1) - 1) * 100)));
+const setCount = (v, n) => { const c = $("#bk-c-" + v); if (c) c.textContent = n || ""; };
+const metaLine = (...xs) => el("p", { class: "meta" }, xs.filter(Boolean).join(" · "));
+
+function stat(n, s, w, hl) { return el("div", { class: "stat" }, el(hl ? "mark" : "span", { class: "n" }, n), el("span", { class: "s" }, s), w != null ? el("div", { class: "progress" }, el("i", { style: `width:${Math.min(100, Math.max(0, Math.round(w)))}%` })) : null); }
+function renderStats() {
+  const t = pagesOn(today()), wk = weekPages(), cur = current(), yr = String(new Date().getFullYear());
+  const fin = archiveBooks().filter(b => statusOf(b.id) === "finished" && (prog(b.id)?.finished_at || "").startsWith(yr)).length;
+  const w = cur ? pctRead(cur, prog(cur.id)) : null;
+  $("#bk-stats").replaceChildren(
+    stat(`${t}/${PAGE_GOAL}`, t >= PAGE_GOAL ? "pages today · goal met" : "pages today", t / PAGE_GOAL * 100, true),
+    stat(`${wk}/${PAGE_GOAL * 7}`, "pages in the last 7 days", wk / (PAGE_GOAL * 7) * 100),
+    stat(cur ? w + "%" : "–", cur ? "of " + cur.title : "no book open", w),
+    stat(String(fin), "books finished in " + yr));
+}
+
+function renderReading() {
+  const cur = current(), next = upNext(), box = $("#bk-now");
+  setCount("reading", (cur ? 1 : 0) + next.length);
+  if (cur) {
+    const p = prog(cur.id), w = pctRead(cur, p), t = pagesOn(today());
+    box.replaceChildren(el("article", { class: "card pick bookcard" }, cover(cur),
+      el("div", { class: "body" },
+        el("span", { class: "eyebrow" }, "Now reading"),
+        el("h3", {}, cur.title), metaLine(cur.author, cur.pages && cur.pages + " pages"),
+        el("div", { class: "progress", role: "progressbar", "aria-valuenow": w, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": w + "% read" }, el("i", { style: `width:${w}%` })),
+        el("p", { class: "small" }, `Page ${p.page} of ${cur.pages} · ${w}% read · about ${hm(minsLeft(cur, p))} left`),
+        el("p", { class: "goalline" }, t >= PAGE_GOAL ? el("mark", {}, `${t} pages today · goal met`) : `${t} of ${PAGE_GOAL} pages today · ${PAGE_GOAL - t} to go`),
+        el("div", { class: "actions" },
+          el("button", { class: "btn-primary", type: "button", onclick: () => openBook(cur.id) }, p.page > 1 ? `Continue from page ${p.page}` : "Start reading"),
+          state.canWrite ? el("button", { class: "act", type: "button", onclick: () => { if (confirm(`Set aside ${cur.title}? It moves to your archive and the next book comes up.`)) setStatus(cur.id, "set_aside"); } }, "Set aside") : null))));
+  } else if (next.length) {
+    const nb = next[0];
+    box.replaceChildren(el("article", { class: "card pick bookcard" }, cover(nb),
+      el("div", { class: "body" },
+        el("span", { class: "eyebrow" }, "Up next"),
+        el("h3", {}, nb.title), metaLine(nb.author, nb.pages && nb.pages + " pages", nb.minutes && "about " + hm(nb.minutes)),
+        nb.why ? el("p", { class: "interesting" }, nb.why) : null,
+        el("p", { class: "goalline" }, `Goal: ${PAGE_GOAL} pages a day` + (nb.pages ? ` · about ${Math.ceil(nb.pages / PAGE_GOAL)} days` : "")),
+        el("div", { class: "actions" }, el("button", { class: "btn-primary", type: "button", onclick: () => openBook(nb.id) }, "Start reading")))));
+  } else box.replaceChildren(el("div", { class: "empty" }, state.loaded ? "No book on your shelf yet. Approve a pick under Suggestions, or add a book you own." : "Loading your shelf…"));
+
+  const queue = cur ? next : next.slice(1);
+  $("#bk-nextwrap").hidden = !queue.length;
+  $("#bk-nextcap").textContent = queue.length ? (cur ? `One book at a time: the next opens when you finish ${cur.title}` : "After this one") : "";
+  $("#bk-next").replaceChildren(...queue.map((x, i) => el("div", { class: "shelfrow" }, cover(x, true),
+    el("div", { class: "body" }, el("span", { class: "t" }, x.title),
+      el("span", { class: "meta" }, [x.author, x.pages && x.pages + " pages", statusOf(x.id) === "reading" ? "paused on p. " + prog(x.id).page : null].filter(Boolean).join(" · "))),
+    i === 0 ? el("span", { class: "pill wild" }, "Next") : el("button", { class: "act", type: "button", disabled: !state.canWrite, onclick: () => makeNext(x.id) }, "Read this next"))));
+
+  const tobuy = state.suggestions.filter(s => s.kind === "buy" && state.decisions[s.id]?.decision === "approve");
+  $("#bk-tobuywrap").hidden = !tobuy.length;
+  $("#bk-tobuy").replaceChildren(...tobuy.map(s => el("div", { class: "shelfrow" }, cover(s, true),
+    el("div", { class: "body" }, el("span", { class: "t" }, s.title), el("span", { class: "meta" }, [s.author, s.year].filter(Boolean).join(" · ")), buyLinks(s)),
+    el("button", { class: "act", type: "button", onclick: () => decide(s.id, null) }, "Remove"))));
+}
+async function makeNext(id) {
+  const base = prog(id) || { book: id, page: 1, furthest: 1, days: {}, status: "shelf" };
+  state.progress[id] = { ...base, up_next_at: nowIso() };
+  renderAll(); queueProgress(id, 0); toast("It's next, after your current book.");
+}
+// Back to Up next from the archive (set aside, or read again from page 1). It still waits its turn.
+async function requeue(id, restart) {
+  const base = { ...(prog(id) || { book: id, days: {} }) };
+  base.status = "shelf"; base.up_next_at = nowIso(); delete base.finished_at;
+  if (restart) { base.page = 1; base.furthest = 1; }
+  state.progress[id] = base; renderAll(); queueProgress(id, 0);
+  toast(current() ? "Back in Up next. It opens after your current book." : "Back in Up next.");
+}
+
+/* ---------- add a book I own ---------- */
+function slug(s) { return (s || "book").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "book"; }
+function renderOwn() {
+  $("#bk-ownwrap").hidden = !state.canWrite;
+  const ab = document.getElementById("bk-addbook"); if (ab) ab.hidden = !state.canWrite;
+  $("#bk-own-add").disabled = !state.assets;
+  const os = $("#bk-own-status");
+  if (state.canWrite && !state.assets) os.textContent = state.loaded ? "Uploading isn't available in this view." : "";
+  else if (os.textContent.startsWith("Uploading isn't")) os.textContent = "";
+  const items = state.uploads.filter(u => !state.books[u.book_id || ""]).map(u => {
+    const h = state.handledUploads[u.id];
+    const refused = typeof h === "string" && h.startsWith("refused");
+    if (h && !refused) return null;
+    return el("div", { class: "shelfrow" }, el("span", { class: refused ? "pill vno" : "pill vwait" }, refused ? "Couldn't add" : "Preparing"),
+      el("div", { class: "body" }, el("span", { class: "t" }, u.title || u.filename || "Your book"),
+        el("span", { class: "meta" }, refused ? h.replace(/^refused:?\s*/, "") : "Lucky adds it on its next run, or now if you say \"run Lucky\".")),
+      refused ? el("button", { class: "act", type: "button", onclick: () => state.db.doc("book_uploads/" + u.id).delete().catch(() => toast("Couldn't remove that.")) }, "Remove") : el("span"));
+  }).filter(Boolean);
+  $("#bk-ownlist").replaceChildren(...items);
+}
+$("#bk-own-file").addEventListener("change", e => {
+  const f = e.target.files?.[0]; if (!f) return;
+  if (!$("#bk-own-title").value) $("#bk-own-title").value = f.name.replace(/\.(pdf|epub)$/i, "").replace(/[_-]+/g, " ").trim();
+});
+$("#bk-ownform").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = $("#bk-own-file").files?.[0], title = $("#bk-own-title").value.trim(), author = $("#bk-own-author").value.trim(), st = $("#bk-own-status");
+  if (!f) { st.textContent = "Choose a PDF or EPUB first."; return; }
+  if (!title) { st.textContent = "Add the title."; return; }
+  if (!$("#bk-own-mine").checked) { st.textContent = "Tick the box to confirm it's your own copy."; return; }
+  if (f.size > 20 * 1024 * 1024) { st.textContent = "That file is over 20 MB."; return; }
+  const head = new Uint8Array(await f.slice(0, 5).arrayBuffer());
+  const isPdf = String.fromCharCode(...head.slice(0, 4)) === "%PDF", isEpub = head[0] === 0x50 && head[1] === 0x4b;
+  if (!isPdf && !isEpub) { st.textContent = "That isn't a PDF or EPUB file."; return; }
+  $("#bk-own-add").disabled = true;
+  try {
+    let pages = null;
+    if (isPdf) {
+      st.textContent = "Checking the PDF…";
+      await loadPdfJs();
+      try { const d = await window.pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise; pages = d.numPages; d.destroy(); }
+      catch { st.textContent = "This PDF is locked or damaged, so it can't be read here."; return; }
+    }
+    st.textContent = "Uploading…";
+    const up = await state.assets.upload(f);
+    const now = nowIso();
+    if (isPdf) {
+      let id = slug(title + "-" + (author.split(" ").pop() || "")); if (state.books[id]) id += "-" + Date.now().toString(36);
+      await state.db.doc("books/" + id).set({ id, title, author, format: "pdf", pages, minutes: pages * 2, source: "Your copy", license: "Your own copy", own: true, asset_id: up.id, asset_url: up.url, added_at: now });
+      toast(current() ? "Added to Up next." : "Added. It's your next book.");
+    } else {
+      await state.db.collection("book_uploads").doc("u-" + Date.now()).set({ title, author, filename: f.name, format: "epub", asset_id: up.id, asset_url: up.url, size: f.size, at: now });
+      toast("Uploaded. Lucky prepares it on its next run.");
+    }
+    $("#bk-ownform").reset(); st.textContent = ""; $("#bk-ownpanel").hidden = true;
+  } catch (err) { st.textContent = "Upload failed. Try again."; }
+  finally { $("#bk-own-add").disabled = !state.assets; }
+});
+
+/* ---------- suggestions ---------- */
+function renderAgent() {
+  const a = state.agent, open = openRequests(), f = state.taste;
+  const liked = f ? ((f.themes || []).filter(t => !t.avoid).map(t => t.theme).concat((f.liked_topics || []).map(t => t.label))).filter(Boolean).slice(0, 5) : [];
+  const line = [], kids = [];
+  if (a?.last_run) line.push(el("span", {}, "Lucky last ran ", el("b", {}, fmtDate(a.last_run))));
+  if (a?.next_run) line.push(el("span", {}, "Next: ", el("b", {}, a.next_run)));
+  if (open.length) line.push(el("span", { class: "pill vwait" }, "Request waiting for Lucky"));
+  if (line.length) kids.push(el("div", { class: "strip" }, line));
+  if (liked.length) kids.push(el("p", { class: "small" }, "Shaped by what you liked on Micky: ", el("b", {}, liked.join(", ")), " · ", el("a", { href: "#learning" }, "see Learning")));
+  if (a?.note) kids.push(el("div", { class: "note" }, a.note));
+  $("#bk-agent").replaceChildren(...kids);
+  $("#bk-agent").hidden = !kids.length;
+}
+function renderQuestions() {
+  const qs = [...state.questions].sort((a, b) => (a.order || 0) - (b.order || 0)).filter(q => !q.retired);
+  const box = $("#bk-questions");
+  if (!qs.length) { box.replaceChildren(el("p", { class: "small" }, state.loaded ? "No questions yet. Lucky adds them on its next run." : "Loading questions…")); return; }
+  const kids = qs.map(q => {
+    const ans = state.answers[q.id] || {}, chosen = new Set(ans.choice || []);
+    const parts = [el("p", { class: "qlabel" }, q.q), q.hint ? el("p", { class: "small" }, q.hint) : null];
+    if (q.options?.length) parts.push(el("div", { class: "opts", role: "group", "aria-label": q.q },
+      q.options.map(o => el("button", { class: "act", type: "button", "aria-pressed": chosen.has(o) ? "true" : "false", disabled: !state.canWrite, onclick: () => toggleChoice(q, o) }, o))));
+    if (q.text) {
+      const ta = el("textarea", { id: "bk-ans-" + q.id, placeholder: q.placeholder || "Type here", disabled: !state.canWrite });
+      ta.value = ans.text || "";
+      ta.addEventListener("change", () => saveAnswer(q.id, { choice: [...chosen], text: ta.value.trim() }));
+      parts.push(ta);
+    }
+    return el("div", { class: "qitem" }, parts);
+  });
+  const open = openRequests();
+  kids.push(el("div", { class: "actions" },
+    el("button", { class: "btn-primary", type: "button", id: "bk-findbtn", disabled: !state.canWrite || !!open.length, onclick: findBooks }, open.length ? "Request sent" : "Find me books"),
+    el("span", { class: "small" }, open.length ? "Lucky answers on Sunday, or right away if you say \"run Lucky\"." : "Lucky suggests three books from your answers and what Micky has learned.")));
+  box.replaceChildren(...kids);
+}
+async function toggleChoice(q, o) {
+  const ans = state.answers[q.id] || {};
+  let ch = new Set(ans.choice || []);
+  if (q.multi) ch.has(o) ? ch.delete(o) : ch.add(o); else ch = ch.has(o) ? new Set() : new Set([o]);
+  await saveAnswer(q.id, { choice: [...ch], text: ans.text || "" });
+}
+async function saveAnswer(id, body) {
+  state.answers[id] = { ...body, at: nowIso() }; renderQuestions();
+  try { await state.db.doc("book_answers/" + id).set(state.answers[id]); } catch (e) { toast("Couldn't save that answer. Try again."); }
+}
+async function findBooks() {
+  const answers = {};
+  for (const q of state.questions) { const a = state.answers[q.id]; if (a && ((a.choice || []).length || a.text)) answers[q.id] = { q: q.q, choice: a.choice || [], text: a.text || "" }; }
+  if (!Object.keys(answers).length) { toast("Answer at least one question first."); return; }
+  try { await state.db.collection("book_requests").doc("r-" + Date.now()).set({ at: nowIso(), answers }); toast("Sent. Lucky will suggest three books."); }
+  catch { toast("Couldn't send the request. Try again."); }
+}
+function renderSuggestions() {
+  const all = [...state.suggestions].sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
+  const live = [], passed = [];
+  for (const s of all) (state.decisions[s.id]?.decision === "pass" ? passed : live).push(s);
+  const fresh = live.filter(s => !state.decisions[s.id] && s.state !== "on_shelf" && !(s.book_id && state.books[s.book_id]));
+  setCount("suggestions", fresh.length);
+  const top = document.getElementById("c-books"); if (top) top.textContent = fresh.length || "";
+  // waiting picks first, then the ones you've already decided
+  const order = [...fresh, ...live.filter(s => !fresh.includes(s))];
+  $("#bk-suggcap").textContent = fresh.length ? fresh.length + " waiting for you" : "";
+  $("#bk-suggs").replaceChildren(...(order.length ? order.map(suggCard) : [el("div", { class: "empty" }, state.loaded ? "No suggestions yet. Answer the questions above and tap Find me books." : "Loading suggestions…")]));
+  $("#bk-passedwrap").hidden = !passed.length;
+  $("#bk-passedsum").textContent = "Passed on (" + passed.length + ")";
+  $("#bk-passed").replaceChildren(...passed.map(suggCard));
+}
+function suggCard(s) {
+  const d = state.decisions[s.id], onShelf = s.state === "on_shelf" || (s.book_id && state.books[s.book_id]);
+  let status = null, actions = null;
+  if (onShelf) status = el("span", { class: "pill vok" }, "✓ On your shelf");
+  else if (s.state === "unavailable") status = el("span", { class: "pill vwait" }, "Couldn't get a free copy" + (s.state_note ? ": " + s.state_note : ""));
+  else if (d?.decision === "approve" && s.kind === "buy") status = el("span", { class: "pill vok" }, "On your To buy list");
+  else if (d?.decision === "approve") status = el("span", { class: "pill vwait" }, "Approved · in Up next after Lucky's next run");
+  else if (d?.decision === "pass") { status = el("span", { class: "pill" }, "Passed" + (d.reason ? " · " + d.reason : "")); actions = el("div", { class: "actions" }, el("button", { class: "act", type: "button", onclick: () => decide(s.id, null) }, "Undo")); }
+  if (!d && !onShelf && s.state !== "unavailable") {
+    const reasons = el("div", { class: "reasons", hidden: true }, ["Not in the mood", "Read it already", "Too long", "Not my topic"].map(r => el("button", { class: "reason", type: "button", onclick: () => decide(s.id, "pass", r) }, r)));
+    actions = el("div", { class: "section", style: "gap:8px" },
+      el("div", { class: "actions" },
+        el("button", { class: "act", type: "button", disabled: !state.canWrite, onclick: () => decide(s.id, "approve") }, s.kind === "buy" ? "👍 Want to read" : "👍 Add to shelf"),
+        el("button", { class: "act neg", type: "button", disabled: !state.canWrite, onclick: () => { reasons.hidden = !reasons.hidden; } }, "👎 Not for me")),
+      reasons);
+  } else if (d?.decision === "approve" && !onShelf) actions = el("div", { class: "actions" }, el("button", { class: "act", type: "button", onclick: () => decide(s.id, null) }, "Undo"));
+  const src = safeUrl(s.source_url);
+  return el("article", { class: "card bookcard" + (onShelf || d?.decision === "pass" ? " dim" : "") }, cover(s),
+    el("div", { class: "body" },
+      el("div", { class: "pills" }, el("span", { class: s.kind === "buy" ? "pill" : "pill vok" }, s.kind === "buy" ? "Paid" : "Free here"),
+        s.match?.score ? el("span", { class: "pill wild", title: "How well it matches your taste" }, `Match ${s.match.score}/${s.match.of || 60}`) : null,
+        s.round ? el("span", { class: "pill" }, s.round) : null, s.pages ? el("span", { class: "pill" }, "~" + s.pages + " pages") : null, s.minutes ? el("span", { class: "pill" }, hm(s.minutes)) : null),
+      el("h3", {}, s.title), metaLine(s.author, s.year),
+      s.why ? el("p", { class: "why" }, s.why) : null,
+      Array.isArray(s.match?.reasons) && s.match.reasons.length ? el("ul", { class: "matchlist", "aria-label": "Why this matches you" }, s.match.reasons.slice(0, 4).map(r => el("li", {}, String(r)))) : null,
+      s.about ? el("p", { class: "interesting" }, s.about) : null,
+      s.kind === "buy" ? buyLinks(s) : el("p", { class: "meta" }, (s.license || "Public domain") + " · ", src ? el("a", { href: src, target: "_blank", rel: "noopener" }, s.source || "source") : (s.source || "")),
+      s.kind === "buy" && s.buy_note ? el("p", { class: "meta" }, s.buy_note) : null,
+      status, actions));
+}
+async function decide(id, decision, reason) {
+  try {
+    if (!decision) { delete state.decisions[id]; renderAll(); await state.db.doc("book_decisions/" + id).delete(); return; }
+    state.decisions[id] = { decision, reason: reason || "", at: nowIso() }; renderAll();
+    await state.db.doc("book_decisions/" + id).set(state.decisions[id]);
+    const paid = state.suggestions.find(s => s.id === id)?.kind === "buy";
+    toast(decision === "approve" ? (paid ? "Added to your To buy list." : "Approved. Lucky adds it to Up next on its next run.") : "Noted. Lucky learns from this.");
+  } catch { toast("Couldn't save that. Try again."); }
+}
+
+/* ---------- archive ---------- */
+function renderArchive() {
+  const list = archiveBooks().sort((a, b) => (prog(b.id)?.finished_at || "").localeCompare(prog(a.id)?.finished_at || ""));
+  setCount("archive", list.length);
+  const finished = list.filter(b => statusOf(b.id) === "finished");
+  $("#bk-archcap").textContent = list.length ? `${finished.length} finished · ${finished.reduce((n, b) => n + (b.pages || 0), 0).toLocaleString()} pages` : "";
+  if (!list.length) { $("#bk-archive").replaceChildren(el("div", { class: "empty" }, "Nothing here yet. Books you finish (or set aside) move here with the dates you read them.")); return; }
+  $("#bk-archive").replaceChildren(...list.map(b => {
+    const p = prog(b.id), fin = p.status === "finished";
+    const days = p.started_at && p.finished_at ? Math.max(1, Math.round((new Date(p.finished_at) - new Date(p.started_at)) / 864e5)) : null;
+    return el("div", { class: "shelfrow" }, cover(b, true),
+      el("div", { class: "body" }, el("span", { class: "t" }, b.title),
+        el("span", { class: "meta" }, fin ? `${b.author} · finished ${fmtDate(p.finished_at)}${days ? " · " + days + (days === 1 ? " day" : " days") : ""} · ${b.pages} pages` : `${b.author} · set aside on page ${p.page} of ${b.pages} · ${fmtDate(p.finished_at || p.updated_at)}`)),
+      el("div", { class: "actions" },
+        fin ? el("button", { class: "act", type: "button", onclick: () => openBook(b.id) }, "Open") : null,
+        state.canWrite ? el("button", { class: "act", type: "button", onclick: () => requeue(b.id, fin) }, fin ? "Read again" : "Back to Up next") : null));
+  }));
+}
+function renderAll() { renderStats(); renderReading(); renderOwn(); renderAgent(); renderQuestions(); renderSuggestions(); renderArchive(); scoreRefresh(); }
+
+/* ---------- progress writes (one at a time per doc, debounced) ---------- */
+const pend = {}; const busy = {};
+function queueProgress(id, delay = 1200) {
+  lsSet("rtt-prog-" + id, state.progress[id]);
+  $("#bk-r-save").textContent = "Saving…";
+  clearTimeout(pend[id]); pend[id] = setTimeout(() => flushProgress(id), delay);
+}
+async function flushProgress(id) {
+  clearTimeout(pend[id]); pend[id] = null;
+  if (!state.db || !state.canWrite) { $("#bk-r-save").textContent = "Saved on this device"; return; }
+  if (busy[id]) { pend[id] = setTimeout(() => flushProgress(id), 400); return; }
+  busy[id] = true;
+  try { await state.db.doc("book_progress/" + id).set({ ...state.progress[id], device: deviceKind() }); $("#bk-r-save").textContent = "Saved"; }
+  catch { $("#bk-r-save").textContent = "Saved on this device"; }
+  finally { busy[id] = false; }
+}
+/* a coarse label only (no browser string), so Lucky can tell which device you last read on */
+function deviceKind() {
+  try {
+    const ua = navigator.userAgent || "";
+    if (/iPhone/.test(ua)) return "iPhone";
+    if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "iPad";
+    if (/Android/.test(ua)) return "Android";
+    return matchMedia("(pointer:coarse)").matches ? "touch device" : "computer";
+  } catch { return "unknown"; }
+}
+function flushAll() { for (const id of Object.keys(pend)) if (pend[id]) flushProgress(id); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushAll(); });
+window.addEventListener("pagehide", flushAll);
+async function setStatus(id, status, page) {
+  const b = state.books[id], p = { ...(prog(id) || { book: id, page: 1, furthest: 1, days: {}, started_at: nowIso() }) };
+  p.status = status; p.updated_at = nowIso(); p.pages = b?.pages;
+  if (status === "finished" || status === "set_aside") p.finished_at = nowIso();
+  if (status === "reading") { delete p.finished_at; if (page) { p.page = page; p.furthest = page; p.started_at = nowIso(); } }
+  state.progress[id] = p; renderAll(); queueProgress(id, 0);
+  const nx = upNext()[0];
+  toast(status === "finished" ? "Finished. Nice work." + (nx ? " Next up: " + nx.title + "." : "") : status === "set_aside" ? "Set aside. " + (nx ? "Next up: " + nx.title + "." : "It's in the archive if you want it back.") : "Back on your shelf.");
+}
+
+/* ---------- reader ---------- */
+const R = { id: null, book: null, content: null, pdf: null, page: 1, total: 1, cache: {} };
+const pref = Object.assign({ size: 19, font: "sans", lh: "1.7", rate: "1", voice: "" }, lsGet("rtt-pref", {}));
+function applyPref() {
+  const pg = document.documentElement.style;
+  pg.setProperty("--rsize", pref.size + "px"); pg.setProperty("--rlh", pref.lh);
+  pg.setProperty("--rfont", pref.font === "book" ? "var(--font-book)" : "var(--font-sans)");
+  $("#bk-aa-size").textContent = pref.size + " px";
+  for (const [sel, key] of [["#bk-aa-font", "font"], ["#bk-aa-lh", "lh"], ["#bk-aa-rate", "rate"]]) document.querySelectorAll(sel + " button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === String(pref[key]) ? "true" : "false"));
+  lsSet("rtt-pref", pref);
+}
+$("#bk-aa-minus").onclick = () => { pref.size = Math.max(14, pref.size - 1); applyPref(); };
+$("#bk-aa-plus").onclick = () => { pref.size = Math.min(30, pref.size + 1); applyPref(); };
+for (const [sel, key] of [["#bk-aa-font", "font"], ["#bk-aa-lh", "lh"], ["#bk-aa-rate", "rate"]]) document.querySelectorAll(sel + " button").forEach(b => b.onclick = () => { pref[key] = b.dataset.v; applyPref(); if (key === "rate" && speaking) speakPage(); });
+
+async function loadContent(b) {
+  if (R.cache[b.id]) return R.cache[b.id];
+  const url = blobUrl(b.asset_id, b.asset_url);
+  if (!url) throw new Error("This book has no file yet.");
+  if (b.format === "pdf") {
+    await loadPdfJs();
+    const doc = await window.pdfjsLib.getDocument({ url, isEvalSupported: false }).promise;
+    return (R.cache[b.id] = { pdf: doc, pages: doc.numPages });
+  }
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("The book file didn't load (" + r.status + ").");
+  const j = await r.json();
+  if (!Array.isArray(j.pages)) throw new Error("The book file is not in the expected format.");
+  return (R.cache[b.id] = j);
+}
+let pdfJsP = null;
+function loadPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve();
+  if (!pdfJsP) pdfJsP = new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; res(); };
+    s.onerror = () => rej(new Error("The PDF viewer didn't load."));
+    document.head.append(s);
+  });
+  return pdfJsP;
+}
+
+async function openBook(id) {
+  const b = state.books[id]; if (!b) return;
+  const cur = current();
+  if (cur && cur.id !== id && statusOf(id) !== "finished") { toast(`One book at a time: finish ${cur.title} first.`); return; }
+  R.id = id; R.book = b;
+  const saved = prog(id) || lsGet("rtt-prog-" + id, null);
+  $("#bk-reader").hidden = false; document.body.style.overflow = "hidden";
+  keepAwake(true);
+  $("#bk-r-title").textContent = b.title; $("#bk-r-chap").textContent = b.author || "";
+  $("#bk-r-page").replaceChildren(el("div", { class: "bk-page" }, el("span", { class: "bk-pno" }, "Opening…")));
+  $("#bk-r-save").textContent = "";
+  try { R.content = await loadContent(b); }
+  catch (e) { $("#bk-r-page").replaceChildren(el("div", { class: "bk-page" }, el("div", { class: "bk-end" }, el("b", {}, "This book couldn't be opened."), el("span", {}, String(e.message || e)), el("button", { class: "bk-btn", onclick: closeReader }, "Back to shelf")))); return; }
+  R.total = R.content.pdf ? R.content.pages : R.content.pages.length;
+  const start = Math.min(Math.max(1, saved?.page || 1), R.total);
+  if (!prog(id) || !["reading", "finished"].includes(prog(id).status)) {
+    const base = prog(id) || { book: id, page: start, furthest: start, days: {}, started_at: nowIso() };
+    state.progress[id] = { ...base, status: "reading", pages: R.total, updated_at: nowIso(), started_at: base.started_at || nowIso() };
+    delete state.progress[id].finished_at;
+    queueProgress(id, 0);
+  }
+  $("#bk-r-range").max = R.total;
+  renderToc();
+  goPage(start, true);
+}
+/* ---------- reading time for the Scorecard ---------- */
+let lastTouch = 0, tick = 0;
+function touchReader() { lastTouch = Date.now(); }
+["pointerdown", "keydown", "touchstart", "wheel"].forEach(ev => document.addEventListener(ev, () => { if (R.id) touchReader(); }, { passive: true }));
+setInterval(() => {
+  if (!R.id || document.visibilityState !== "visible" || Date.now() - lastTouch > 180000) return;
+  const p = state.progress[R.id]; if (!p || p.status !== "reading") return;
+  const d = today(); p.mins = { ...(p.mins || {}) }; p.mins[d] = Math.round(((p.mins[d] || 0) + 0.25) * 100) / 100;
+  const keys = Object.keys(p.mins).sort(); if (keys.length > 400) for (const k of keys.slice(0, keys.length - 400)) delete p.mins[k];
+  if (++tick % 4 === 0) { queueProgress(R.id, 1500); scoreRefresh(); }
+}, 15000);
+/* keep the phone screen on while a book is open (iOS 16.4+; ignored where refused) */
+let wake = null;
+async function keepAwake(on) {
+  try {
+    if (on && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); }
+    else if (!on && wake) { await wake.release(); wake = null; }
+  } catch { wake = null; }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && R.id) keepAwake(true); });
+function closeReader() {
+  stopSpeak(); flushAll(); keepAwake(false);
+  $("#bk-reader").hidden = true; $("#bk-pop-aa").hidden = true; $("#bk-pop-toc").hidden = true; document.body.style.overflow = "";
+  R.id = null; renderAll();
+}
+function chapterFor(page) { const t = R.content?.toc || []; let c = null; for (const x of t) { if (x.p <= page) c = x; else break; } return c; }
+function renderToc() {
+  const t = R.content?.toc || [];
+  $("#bk-r-toc").hidden = !t.length;
+  $("#bk-toc").replaceChildren(...t.map(x => el("button", { onclick: () => { $("#bk-pop-toc").hidden = true; goPage(x.p); } }, el("b", { style: "font-weight:400" }, x.t), el("span", {}, "p. " + x.p))));
+}
+function runsTo(node, runs) {
+  if (typeof runs === "string") { node.textContent = runs; return node; }
+  for (const [t, f] of runs) node.append(f === "i" ? el("em", {}, t) : f === "b" ? el("strong", {}, t) : document.createTextNode(t));
+  return node;
+}
+async function goPage(n, first) {
+  n = Math.min(Math.max(1, n), R.total);
+  R.page = n;
+  const id = R.id, p = state.progress[id];
+  if (!first && p && p.status !== "finished") {
+    if (n > (p.furthest || 1)) { const d = today(); p.days = { ...(p.days || {}) }; p.days[d] = (p.days[d] || 0) + (n - (p.furthest || 1)); p.furthest = n; }
+    p.page = n; p.updated_at = nowIso(); p.pages = R.total;
+    // keep the per-day map small
+    const keys = Object.keys(p.days || {}).sort(); if (keys.length > 400) for (const k of keys.slice(0, keys.length - 400)) delete p.days[k];
+    queueProgress(id);
+    const t = pagesOn(today());
+    if (t >= PAGE_GOAL && lsGet("bk-goal-met", "") !== today()) { lsSet("bk-goal-met", today()); toast(`${t} pages today. Daily goal met.`); }
+  }
+  touchReader();
+  { const t = pagesOn(today()); $("#bk-r-goal").textContent = t >= PAGE_GOAL ? `Today ${t} ✓` : `Today ${t}/${PAGE_GOAL}`; }
+  $("#bk-r-range").value = n;
+  $("#bk-r-pgn").textContent = n + " / " + R.total;
+  const ch = chapterFor(n); $("#bk-r-chap").textContent = ch ? ch.t : (R.book.author || "");
+  const wrap = el("div", { class: R.content.pdf ? "bk-pdfwrap" : "bk-page" });
+  if (R.content.pdf) {
+    const canvas = el("canvas"); wrap.append(canvas);
+    $("#bk-r-page").replaceChildren(wrap);
+    try {
+      const page = await R.content.pdf.getPage(n);
+      const avail = Math.min($("#bk-r-scroll").clientWidth - 16, 900), vp1 = page.getViewport({ scale: 1 });
+      const scale = avail / vp1.width, dpr = window.devicePixelRatio || 1, vp = page.getViewport({ scale: scale * dpr });
+      canvas.width = vp.width; canvas.height = vp.height; canvas.style.width = (vp.width / dpr) + "px";
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+    } catch { wrap.replaceChildren(el("p", { class: "bk-muted" }, "This page didn't render.")); }
+  } else {
+    wrap.append(el("span", { class: "bk-pno" }, "Page " + n + " of " + R.total));
+    for (const b of R.content.pages[n - 1] || []) {
+      const k = b[0];
+      if (k === "h") wrap.append(el("h2", { class: "bk-h" }, b[1]));
+      else if (k === "h2") wrap.append(el("h3", { class: "bk-h2" }, b[1]));
+      else if (k === "hr") wrap.append(el("hr"));
+      else wrap.append(runsTo(el("p", { class: k === "q" ? "bk-q" : k === "li" ? "bk-li" : "" }), b[1]));
+    }
+    if (n === R.total) wrap.append(endPanel());
+    $("#bk-r-page").replaceChildren(wrap);
+  }
+  if (R.content.pdf && n === R.total) $("#bk-r-page").append(el("div", { class: "bk-page" }, endPanel()));
+  $("#bk-r-scroll").scrollTop = 0;
+  $("#bk-r-prev").disabled = n <= 1; $("#bk-r-next").disabled = n >= R.total;
+  [...$("#bk-toc").children].forEach((b, i) => b.setAttribute("aria-current", (R.content.toc || [])[i] === ch ? "true" : "false"));
+  if (speaking) speakPage();
+}
+function endPanel() {
+  const fin = statusOf(R.id) === "finished";
+  return el("div", { class: "bk-end" }, el("b", {}, fin ? "You finished this book." : "That's the last page."),
+    el("span", { class: "bk-muted" }, fin ? "It's in your archive." : "Mark it finished to move it to your archive. Your next book comes up then."),
+    fin ? null : el("div", { class: "bk-btns" }, el("button", { class: "bk-btn bk-primary", onclick: () => { setStatus(R.id, "finished"); closeReader(); location.hash = "#books/reading"; } }, "Mark as finished")));
+}
+$("#bk-r-prev").onclick = () => goPage(R.page - 1);
+$("#bk-r-next").onclick = () => goPage(R.page + 1);
+$("#bk-r-range").addEventListener("input", e => { $("#bk-r-pgn").textContent = e.target.value + " / " + R.total; });
+$("#bk-r-range").addEventListener("change", e => goPage(+e.target.value));
+$("#bk-r-close").onclick = closeReader;
+$("#bk-r-aa").onclick = () => { $("#bk-pop-toc").hidden = true; $("#bk-pop-aa").hidden = !$("#bk-pop-aa").hidden; };
+$("#bk-r-toc").onclick = () => { $("#bk-pop-aa").hidden = true; $("#bk-pop-toc").hidden = !$("#bk-pop-toc").hidden; };
+$("#bk-r-scroll").addEventListener("click", () => { $("#bk-pop-aa").hidden = true; $("#bk-pop-toc").hidden = true; });
+document.addEventListener("keydown", e => {
+  if ($("#bk-reader").hidden || e.target.matches("input,textarea,select")) return;
+  if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); goPage(R.page + 1); }
+  else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goPage(R.page - 1); }
+  else if (e.key === "Escape") { if (!$("#bk-pop-aa").hidden || !$("#bk-pop-toc").hidden) { $("#bk-pop-aa").hidden = $("#bk-pop-toc").hidden = true; } else closeReader(); }
+});
+let tx = null, ty = null;
+$("#bk-r-scroll").addEventListener("touchstart", e => { if (e.touches.length === 1) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; } }, { passive: true });
+$("#bk-r-scroll").addEventListener("touchend", e => {
+  if (tx == null) return; const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) goPage(R.page + (dx < 0 ? 1 : -1));
+}, { passive: true });
+
+/* ---------- listen (the device's own voices; works on iPhone) ---------- */
+let speaking = false;
+const synth = window.speechSynthesis;
+/* iPhones and Macs list joke voices (Bubbles, Bells, Organ…) that play sound effects, and old robotic ones.
+   Hide them, and group the real voices by accent. */
+const NOVELTY = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Deranged|Hysterical|Pipe Organ|Fred|Junior|Kathy|Ralph|Princess|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
+const ACCENTS = { US: "American", GB: "British", IN: "Indian", AU: "Australian", IE: "Irish", ZA: "South African", NZ: "New Zealand", SG: "Singaporean", CA: "Canadian" };
+function accentOf(v) {
+  if (/scot/i.test(v.lang) || /^Fiona\b/.test(v.name)) return "Scottish";
+  const m = /^en[-_]([a-z]{2})/i.exec(v.lang || ""); return m ? (ACCENTS[m[1].toUpperCase()] || "Other English") : "Other English";
+}
+function voices() {
+  try {
+    if (!synth) return [];
+    const en = synth.getVoices().filter(v => /^en/i.test(v.lang)), real = en.filter(v => !NOVELTY.test(v.name));
+    const seen = new Set();
+    return (real.length ? real : en).filter(v => !seen.has(v.name) && seen.add(v.name));
+  } catch { return []; }
+}
+function fillVoices() {
+  const vs = voices(), sel = $("#bk-aa-voice"), groups = {};
+  const rank = v => (/premium/i.test(v.name) ? 0 : /enhanced/i.test(v.name) ? 1 : 2);
+  for (const v of vs) (groups[accentOf(v)] ||= []).push(v);
+  const order = ["American", "British", "Indian", "Australian", "Irish", "Scottish", "South African", "New Zealand", "Canadian", "Singaporean", "Other English"];
+  sel.replaceChildren(el("option", { value: "" }, "Default voice"),
+    ...order.filter(a => groups[a]).map(a => el("optgroup", { label: a + " English" },
+      ...groups[a].sort((x, y) => rank(x) - rank(y) || x.name.localeCompare(y.name)).map(v => el("option", { value: v.name }, v.name.replace(/\s*\((Enhanced|Premium)\)/i, " · better quality"))))));
+  if (vs.length && pref.voice && !vs.some(v => v.name === pref.voice)) { pref.voice = ""; applyPref(); }
+  sel.value = pref.voice || "";
+}
+if (synth) { fillVoices(); synth.onvoiceschanged = fillVoices; } else $("#bk-r-listen").hidden = true;
+$("#bk-aa-voice").onchange = e => { pref.voice = e.target.value; applyPref(); if (speaking) speakPage(); };
+function pageText() {
+  if (!R.content || R.content.pdf) return "";
+  return (R.content.pages[R.page - 1] || []).map(b => b.length < 2 ? "" : typeof b[1] === "string" ? b[1] : b[1].map(r => r[0]).join("")).join("\n");
+}
+function speakPage() {
+  synth.cancel();
+  const text = pageText();
+  if (!text) { stopSpeak(); toast(R.content?.pdf ? "Listening works for text books, not PDFs." : "Nothing to read on this page."); return; }
+  const chunks = text.match(/[^.!?\n]+[.!?”’"]*\s*|\n/g) || [text];
+  let i = 0;
+  const v = voices().find(x => x.name === pref.voice);
+  const next = () => {
+    if (!speaking) return;
+    while (i < chunks.length && !chunks[i].trim()) i++;
+    if (i >= chunks.length) { if (R.page < R.total) goPage(R.page + 1); else stopSpeak(); return; }
+    const u = new SpeechSynthesisUtterance(chunks[i++]); if (v) { u.voice = v; u.lang = v.lang; } u.rate = +pref.rate || 1;
+    u.onend = next; u.onerror = ev => { if (ev.error !== "interrupted" && ev.error !== "canceled") stopSpeak(); };
+    synth.speak(u);
+  };
+  next();
+}
+function stopSpeak() { speaking = false; try { synth && synth.cancel(); } catch {} $("#bk-r-listen").setAttribute("aria-pressed", "false"); }
+$("#bk-r-listen").onclick = () => { if (speaking) { stopSpeak(); return; } speaking = true; $("#bk-r-listen").setAttribute("aria-pressed", "true"); speakPage(); };
+
+/* ---------- boot ---------- */
+applyPref(); route(); renderAll();
+(async () => {
+  const db = await window.claude?.use?.("db");
+  if (!db) { notice("Open this board on claude.ai while signed in to see your books."); state.loaded = true; renderAll(); return; }
+  state.db = db;
+  const user = await window.claude.use("user");
+  state.canWrite = (await user?.isOwner()) ?? false;
+  let loaded = false;
+  const timer = setTimeout(() => { if (!loaded) notice("Your library can't be reached right now. It will fill in when the connection comes back."); }, 10000);
+  const ok = s => { if (!s.metadata?.fromCache && !loaded) { loaded = true; state.loaded = true; clearTimeout(timer); notice(""); } };
+  const fail = () => { clearTimeout(timer); notice("The board stopped updating. Reload the page to reconnect."); };
+  const coll = (name, fn, after) => db.collection(name).onSnapshot(s => { fn(s); ok(s); after(); }, fail);
+  coll("books", s => { state.books = Object.fromEntries(s.docs.map(d => [d.id, { id: d.id, ...d.data() }])); }, () => { renderAll(); if (R.id && !state.books[R.id]) closeReader(); });
+  coll("book_progress", s => {
+    const next = Object.fromEntries(s.docs.map(d => [d.id, { ...d.data() }]));
+    // keep the open book's local position while its write is pending
+    if (R.id && (pend[R.id] || busy[R.id]) && state.progress[R.id]) next[R.id] = state.progress[R.id];
+    state.progress = next;
+  }, () => { if (!R.id) renderAll(); else { renderStats(); scoreRefresh(); } });
+  coll("book_questions", s => { state.questions = s.docs.map(d => ({ id: d.id, ...d.data() })); }, renderQuestions);
+  coll("book_answers", s => { state.answers = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); }, renderQuestions);
+  coll("book_suggestions", s => { state.suggestions = s.docs.map(d => ({ id: d.id, ...d.data() })); }, () => { renderSuggestions(); if (!R.id) renderReading(); });
+  coll("book_decisions", s => { state.decisions = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); }, () => { renderSuggestions(); if (!R.id) renderReading(); });
+  coll("book_requests", s => { state.requests = s.docs.map(d => ({ id: d.id, ...d.data() })); }, () => { renderAgent(); renderQuestions(); });
+  coll("book_uploads", s => { state.uploads = s.docs.map(d => ({ id: d.id, ...d.data() })); }, renderOwn);
+  db.doc("meta/lucky_agent").onSnapshot(s => { state.agent = s.exists ? s.data() : null; renderAgent(); }, fail);
+  db.doc("meta/taste_for_lucky").onSnapshot(s => { state.taste = s.exists ? s.data() : null; renderAgent(); }, fail);
+  db.doc("meta/lucky_handled").onSnapshot(s => { const d = s.exists ? s.data() : {}; state.handled = d?.requests || {}; state.handledUploads = d?.uploads || {}; renderAgent(); renderQuestions(); renderOwn(); }, fail);
+  if (state.canWrite) { state.assets = await window.claude.use("assets"); renderOwn(); }
+})();
+
+/* ---------- Add a book I own: a real button in the board's top corner (the user's ask, 6 Dec 2026) ---------- */
+function openOwn() {
+  const p = $("#bk-ownpanel"); p.hidden = false; renderOwn();
+  p.scrollIntoView({ block: "start", behavior: "smooth" });
+  setTimeout(() => $("#bk-own-file").focus({ preventScroll: true }), 300);
+}
+document.getElementById("bk-addbook")?.addEventListener("click", () => { if (!location.hash.startsWith("#books")) location.hash = "#books"; openOwn(); });
+$("#bk-own-cancel").addEventListener("click", () => { $("#bk-ownpanel").hidden = true; $("#bk-ownform").reset(); $("#bk-own-status").textContent = ""; });
+})();
+</script>

@@ -1,0 +1,11 @@
+# Micky's topics: key = label. Keys must match the `topic` column of sources.csv.
+# If you change this list, update the topic levels in profile.md, then run setup.py --force and republish the board. Keys starting "x-" are reserved for "new topics to try".
+
+[topics]
+world = "World news"
+politics = "Politics"
+ai = "AI & LLMs"
+tech = "Technology"
+science = "Science"
+health = "Health"
+culture = "Culture & food"

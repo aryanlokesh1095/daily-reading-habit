@@ -1,0 +1,37 @@
+# Copy this file to config.toml and fill it in. config.toml is git-ignored: never commit it.
+# After any change here, run `python setup.py --force` again and republish build/micky-board.html.
+
+# The ONE address Micky may email (yours). The mail guard hook enforces the same address.
+owner_email = "REPLACE_ME@example.com"
+
+# The slug of your board artifact: the last part of https://claude.ai/artifact/<slug>
+board_slug = "REPLACE_WITH_YOUR_BOARD_SLUG"
+
+# The optional Bookshelf tab and book agent (Lucky). See docs/LUCKY.md.
+lucky = false
+
+# ---- Look and feel. Leave a value empty ("") to keep the default shown in the comment. ----
+[theme]
+name = ""              # your reading agent's name (default "Micky"): board title, labels, email
+book_agent_name = ""   # your book agent's name (default "Lucky")
+accent = ""            # main color (default "#0B6E4F", deep emerald)
+accent_soft = ""       # light tint of the accent for notes and chips (default "#E2EFE8")
+highlight = ""         # highlighter for the one or two things that matter most (default "#C8EE5A", lime)
+bg = ""                # page background (default "#F6F5F0", warm paper)
+surface = ""           # card background (default "#FDFDFA")
+ink = ""               # main text (default "#18211D")
+muted = ""             # secondary text (default "#56625C")
+line = ""              # borders (default "#E2E1D8")
+font_sans = ""         # CSS font stack for text (default: "Instrument Sans", system-ui, sans-serif)
+font_mono = ""         # CSS font stack for numbers and code (default: "JetBrains Mono", ui-monospace, monospace)
+fonts_url = ""         # an https:// stylesheet that loads your fonts, e.g. a Google Fonts css2 URL
+# Colors you set apply in light and dark mode; leave them empty to keep the built-in dark palette.
+
+# ---- Bookshelf settings (only used when lucky = true) ----
+[bookshelf]
+pd_years = 70                    # a book is public domain where you live when every author and translator
+                                 # died more than this many years ago (e.g. 70 in the EU/UK, 60 in India)
+pd_region = "your country"       # shown in the reasons, e.g. "the UK"
+store_country = "US"             # two-letter country code for Apple Books and Google Play lookups
+amazon_domain = "www.amazon.com" # your Amazon store, e.g. www.amazon.co.uk
+currency_symbol = "$"
