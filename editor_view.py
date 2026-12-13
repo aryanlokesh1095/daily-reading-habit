@@ -102,6 +102,12 @@ def main():
         low = [r for r in rows if r["topic"] == t and r["score"] < 50][:3]
         for r in low:
             out.append(f"{r['id'][:n]} | {r['score']} | {t} | {flat(r['source'])} | {flat(r['title'], 100)}")
+    # 6. What the reader already finished in the last 14 days: a different article on the same story
+    # (a follow-up, a second write-up) should stay out of the picks. Exact repeats were already dropped at collection.
+    import read_before
+    reads = read_before.recent_reads(14)
+    out += ["", "## 6. Already read by the reader in the last 14 days (day | source | title)"]
+    out += [f"{d} | {flat(src)} | {flat(t, 110)}" for d, src, t in reads] or ["(none)"]
     dest = DATA / f"editor-sheet-{a.date}.txt"
     dest.write_text("\n".join(out) + "\n", encoding="utf-8")
     print(f"{len(top)} items 60+, {len(mid)} at 50-59, {len(likely)} likely picks, {len(by)} scorer file(s), "

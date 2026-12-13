@@ -169,6 +169,10 @@ def main():
     yt_cache = json.loads(yt_path.read_text()) if yt_path.exists() else {}
     seen_path = DATA / "seen.json"
     seen = json.loads(seen_path.read_text()) if seen_path.exists() else {}
+    # ALREADY READ: never suggest again a piece the reader finished, archived, read in part or marked Not for me,
+    # even when it comes back under another address (read_before.py).
+    import read_before
+    known = read_before.load(canon)
     g_ex, per = load_rules()
     # CATCH-UP (the user's request, 4 Dec 2026): if the last run was more than a day ago (the app wasn't open,
     # or the PC slept), look back to it plus a 6-hour buffer, up to --max-hours (3 days). --hours is the floor,
@@ -193,7 +197,7 @@ def main():
         results = list(ex.map(safe, rows))
     yt_path.write_text(json.dumps(yt_cache, indent=1))
 
-    stats = {"sources": len(rows), "lookback_hours": round(hours), "source_errors": [], "raw": 0, "old_or_seen": 0, "rule_dropped": 0, "dupes_merged": 0}
+    stats = {"sources": len(rows), "lookback_hours": round(hours), "source_errors": [], "raw": 0, "old_or_seen": 0, "rule_dropped": 0, "dupes_merged": 0, "already_read": 0}
     items, by_id = [], {}
     for row, found, err in results:
         if err:
@@ -222,6 +226,9 @@ def main():
             fresh = f["date"] is None or f["date"] >= cutoff
             if not fresh or iid in seen or iid in by_id:
                 stats["old_or_seen"] += 1
+                continue
+            if read_before.seen_before(known, iid, f["link"], title, canon):
+                stats["already_read"] += 1
                 continue
             text = f"{title} {f['summary']}"
             inc, exc = per.get(row["name"], ([], []))

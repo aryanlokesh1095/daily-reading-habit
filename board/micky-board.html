@@ -794,7 +794,9 @@ function timeControl(it) {
     return el("div", { class: "actions small" }, `Logged ${logged(r)} min so far · add`, num, "min",
       el("button", { class: "act primary", type: "button", onclick: () => { const v = m(); if (v) finishWith(it, v); } }, "Log · finished it"),
       el("button", { class: "act", type: "button", onclick: () => { const v = m(); if (v) logTime(it, v); } }, "Log · still reading"),
-      logged(r) ? el("button", { class: "act", type: "button", onclick: () => finishWith(it, 0) }, "Mark finished") : null);
+      logged(r) ? el("button", { class: "act", type: "button", onclick: () => finishWith(it, 0) }, "Mark finished") : null,
+      el("button", { class: "act", type: "button", title: logged(r) ? "Stop reading it and move it to Archived (your logged time stays)" : "Take it out of Currently reading", onclick: () => putBack(it) }, logged(r) ? "Stop · archive" : "Didn't read it"),
+      el("button", { class: "act neg", type: "button", title: "Skip it: Not for me, and out of Currently reading", onclick: () => skipIt(it) }, "Skip it"));
   }
   num.value = String(logged(r));
   return el("div", { class: "actions small" }, "Time spent", num, "min",
@@ -922,6 +924,22 @@ async function finishWith(it, mins) {
   await saveReading(it.id, { ...prev, status: "completed", updated: now, completed_at: prev.completed_at || now,
     history: [...(prev.history || []), { status: "completed", at: now }].slice(-20) });
 }
+/* Didn't read it / Skip it. "I didn't read it" puts the piece back where it was (or off the list if Read now was what
+   put it there). Skip it also saves "Not for me". Time already logged is never thrown away: a piece with logged
+   time is archived instead of removed. */
+async function putBack(it) {
+  const r = state.reading[it.id];
+  if (!r || r.status !== "reading") return;
+  if (logged(r) > 0) { await setStatus(it, "archived"); return; }
+  const h = r.history || [];
+  let i = h.length - 1; while (i >= 0 && h[i].status === "reading") i--;   // the status it had before Currently reading
+  const before = i >= 0 ? h[i].status : "";
+  await setStatus(it, before === "selected" || before === "not_started" ? before : "");
+}
+async function skipIt(it) {
+  await react(it, "skip", { stage: "before" });   // you didn't read it, so this is judged from the card
+  await putBack(it);
+}
 function checkAway() {
   if (document.visibilityState !== "visible" || !state.db || !state.canWrite) return;
   const a = awayLoad(); if (!a?.it?.id) return;
@@ -946,7 +964,9 @@ function showAway(it, mins) {
         const a2 = awayLoad();
         showAway(it, a2?.it?.id === it.id ? Math.max(1, Math.round((Date.now() - a2.at) / 60000)) : mins);
       } }, label))),
-      el("div", { class: "btns" }, el("button", { type: "button", onclick: () => { awaySave(null); hideAway(); } }, "I didn't read it")),
+      el("div", { class: "btns" },
+        el("button", { type: "button", onclick: async () => { awaySave(null); hideAway(); await putBack(it); } }, "I didn't read it"),
+        el("button", { type: "button", onclick: async () => { awaySave(null); hideAway(); await skipIt(it); } }, "Skip it · not for me")),
       el("div", { class: "at" }, it.title)));
     box.hidden = false;
     return;
